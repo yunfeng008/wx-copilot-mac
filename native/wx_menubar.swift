@@ -439,10 +439,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return soErr == 0
     }
 
+    private func detectChiefPortFromConfig() -> UInt16 {
+        guard let content = try? String(contentsOf: configURL, encoding: .utf8) else {
+            return 8099
+        }
+        var inChief = false
+        for line in content.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("[") && trimmed.hasSuffix("]") {
+                inChief = (trimmed == "[chief]")
+                continue
+            }
+            if inChief && trimmed.hasPrefix("api_url") {
+                if let range = trimmed.range(of: "\"") {
+                    let rest = trimmed[range.upperBound...]
+                    if let endRange = rest.range(of: "\"") {
+                        let rawURL = String(rest[..<endRange.lowerBound])
+                        if let parsed = URL(string: rawURL), let port = parsed.port, port > 0 && port < 65536 {
+                            return UInt16(port)
+                        }
+                    }
+                }
+            }
+        }
+        return 8099
+    }
+
     private func refreshServiceHealth() {
+        let chiefPort = detectChiefPortFromConfig()
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let apiOk = AppDelegate.isLocalPortOpen(8096)
-            let chiefOk = AppDelegate.isLocalPortOpen(8099)
+            let chiefOk = AppDelegate.isLocalPortOpen(chiefPort)
             let voiceOk = AppDelegate.isLocalPortOpen(8765)
             Task { @MainActor in
                 guard let self else { return }

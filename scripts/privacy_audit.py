@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -37,16 +38,32 @@ SYNTHETIC_ALLOWLIST = {
 }
 
 
+def _git_ignored_paths() -> set[str]:
+    """在 Git 仓库内获取被 .gitignore 屏蔽的文件，避免误报本机私有配置（如 config.toml）。"""
+    if not (REPO_ROOT / ".git").exists():
+        return set()
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "ls-files", "--others", "--ignored", "--exclude-standard"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
+    except Exception:
+        return set()
+
+
 def scan_repo(extra_forbidden_words: list[str] | None = None) -> list[str]:
     findings: list[str] = []
     words = [w.strip() for w in (extra_forbidden_words or []) if w.strip()]
+    ignored = _git_ignored_paths()
 
     for dp, dirnames, fnames in os.walk(REPO_ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for fn in sorted(fnames):
             fp = Path(dp) / fn
             rel = fp.relative_to(REPO_ROOT).as_posix()
-            if rel == "scripts/privacy_audit.py":
+            if rel == "scripts/privacy_audit.py" or rel in ignored:
                 continue
             if fn in FORBIDDEN_FILENAMES or fn.endswith(FORBIDDEN_SUFFIXES):
                 findings.append(f"{rel} [禁止入库的敏感/备份文件]")
