@@ -192,10 +192,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusLineItem.title = "状态：运行中（\(modeText)）"
         }
 
-        let apiDot = localApiAlive ? "●" : "○"
-        let chiefDot = chiefAlive ? "●" : "○"
-        let voiceDot = shengwenAlive ? "●" : "○"
-        healthLineItem.title = "健康：今日已发 \(todayCount) 条 · 控制\(apiDot) 幕僚长\(chiefDot) 声文\(voiceDot)"
+        let apiDot = localApiAlive ? "🟢" : "🔴"
+        let chiefDot = chiefAlive ? "🟢" : "🔴"
+        let voiceDot = shengwenAlive ? "🟢" : "🔴"
+        healthLineItem.title = "健康：今日已发 \(todayCount) 条 · 控制\(apiDot) 控制塔\(chiefDot) 声文\(voiceDot)"
 
         if trusted {
             authLineItem.title = "辅助功能权限：✅ 已授权"
