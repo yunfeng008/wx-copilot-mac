@@ -130,10 +130,10 @@ class RuleConfig:
 
 @dataclass(slots=True)
 class ChiefConfig:
-    """与本机「幕僚长」系统 (127.0.0.1:8093) 联动的配置。"""
+    """与本机控制塔系统（默认 127.0.0.1:8099，如 agent-tower）联动的配置。"""
 
     enabled: bool = True
-    api_url: str = "http://127.0.0.1:8093/api/wx_event"
+    api_url: str = "http://127.0.0.1:8099/api/wx_event"
     timeout_sec: int = 10
 
 
@@ -283,7 +283,7 @@ def load_config(path: str | Path) -> AppConfig:
 
     chief = ChiefConfig(
         enabled=bool(chief_raw.get("enabled", True)),
-        api_url=str(chief_raw.get("api_url", "http://127.0.0.1:8093/api/wx_event")).strip(),
+        api_url=str(chief_raw.get("api_url", "http://127.0.0.1:8099/api/wx_event")).strip(),
         timeout_sec=max(3, int(chief_raw.get("timeout_sec", 10))),
     )
 

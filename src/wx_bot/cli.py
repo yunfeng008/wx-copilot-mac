@@ -341,9 +341,12 @@ def _cmd_doctor(args: argparse.Namespace, config_path: Path) -> int:
         _add("llm_key", "fail", f"未找到 API Key（env={cfg.llm.api_key_env} 或 macOS Keychain）")
 
     # 4. 本地联动服务端口
+    from urllib.parse import urlparse
+
+    chief_port = urlparse(cfg.chief.api_url).port or 8099
     for label, port, required in (
         ("wx_bot_api(8096)", 8096, False),
-        ("chief_hub(8093)", 8093, False),
+        (f"agent_tower({chief_port})", chief_port, False),
         ("shengwen_tts(8765)", 8765, False),
     ):
         alive = _check_tcp_port("127.0.0.1", port)

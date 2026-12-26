@@ -125,7 +125,7 @@ python3 scripts/privacy_audit.py
 - **合规提示**：本项目仅使用 macOS 官方辅助功能与通知能力进行个人效率与自动化研究，不修改、不破解、不注入微信客户端。使用任何自动化辅助工具均可能涉及平台服务条款限制，请自行评估并承担相关风险；建议严格限定白名单会话并保持合理频控。
 
 ## 进阶联动
-如果你还想实现「群里聊出 Bug → 自动派给你本机的 Codex / Claude / Gemini → 挂起期间零 Token 等待手机回个数字拍板 → 自动快照门禁与回滚 → 脱敏回群」，可以将 `wx-bot` 与控制塔大脑配合使用（在 `config.toml` 的 `[chief]` 中指向 `http://127.0.0.1:8093/api/wx_event` 即可）。
+如果你还想实现「群里聊出 Bug → 自动派给你本机的 Codex / Claude / Gemini → 挂起期间零 Token 等待手机回个数字拍板 → 自动快照门禁与回滚 → 脱敏回群」，可以将 `wx-copilot-mac` 与控制塔大脑配合使用（默认已对齐 [agent-tower](https://github.com/yunfeng008/agent-tower) 的 `http://127.0.0.1:8099/api/wx_event`，如使用其他端口按需在 `[chief]` 中修改即可）。
 
 ## License
 [MIT](./LICENSE)

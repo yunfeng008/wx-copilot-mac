@@ -201,7 +201,7 @@ class MessageRouter:
         return []
 
     def _escalate_to_chief(self, msg: IncomingMessage, policy: ChatPolicyConfig, summary: str) -> None:
-        """将识别到的真实业务工单自动上报给本机幕僚长（127.0.0.1:8093）。"""
+        """将识别到的真实业务工单自动上报给本机控制塔（默认 127.0.0.1:8099）。"""
         if self._chief is None or not self._chief.enabled:
             return
         transcript = (

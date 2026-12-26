@@ -36,9 +36,9 @@ class TestEventLogAndBridge(unittest.TestCase):
     def test_chief_bridge_local_breaker_trips_and_recovers(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             elog = EventLog(Path(td) / "events.jsonl")
-            cfg = ChiefConfig(enabled=True, api_url="http://127.0.0.1:8093/api/wx_event", timeout_sec=3)
+            cfg = ChiefConfig(enabled=True, api_url="http://127.0.0.1:8099/api/wx_event", timeout_sec=3)
             bridge = ChiefOfStaffBridge(cfg, event_log=elog)
-            self.assertEqual(bridge.base_url, "http://127.0.0.1:8093")
+            self.assertEqual(bridge.base_url, "http://127.0.0.1:8099")
 
             with patch.object(bridge, "_http_json", return_value=(False, {}, "Connection refused")):
                 for i in range(3):
@@ -90,7 +90,7 @@ class TestEventLogAndBridge(unittest.TestCase):
                 bot=BotConfig(self_name="我", dry_run=True),
                 safety=SafetyConfig(),
                 llm=LLMConfig(enabled=False),
-                chief=ChiefConfig(enabled=True, api_url="http://127.0.0.1:8093/api/wx_event"),
+                chief=ChiefConfig(enabled=True, api_url="http://127.0.0.1:8099/api/wx_event"),
             )
             safety = SafetyGuard(cfg.bot, cfg.safety, Path(td) / "state.json")
             memory = ConversationMemory(Path(td) / "memory.json")

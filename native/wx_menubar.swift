@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.refreshUI()
             }
         }
-        // 每 10 秒后台轻量探测一次关联服务端口（8096 / 8093 / 8765）
+        // 每 10 秒后台轻量探测一次关联服务端口（8096 / 控制塔默认 8099 / 8765）
         healthTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshServiceHealth()
@@ -442,7 +442,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refreshServiceHealth() {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let apiOk = AppDelegate.isLocalPortOpen(8096)
-            let chiefOk = AppDelegate.isLocalPortOpen(8093)
+            let chiefOk = AppDelegate.isLocalPortOpen(8099)
             let voiceOk = AppDelegate.isLocalPortOpen(8765)
             Task { @MainActor in
                 guard let self else { return }

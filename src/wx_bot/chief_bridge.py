@@ -1,4 +1,4 @@
-"""wx_bot 侧幕僚长双向桥接客户端：上报个人微信群工单 + 本地熔断保护 + 直控 8093 多 Agent 控制塔。"""
+"""wx_bot 侧控制塔双向桥接客户端：上报个人微信群工单 + 本地熔断保护 + 直控控制塔（默认 8099）。"""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from wx_bot.event_log import EventLog
 
 logger = logging.getLogger(__name__)
 
-# 连续上报幕僚长失败达到阈值后进入退避熔断，防止 8093 不可达时拖慢微信主链路
+# 连续上报控制塔失败达到阈值后进入退避熔断，防止控制塔不可达时拖慢微信主链路
 _BREAKER_FAIL_THRESHOLD = 3
 _BREAKER_COOLDOWN_SEC = 120.0
 
 
 class ChiefOfStaffBridge:
-    """将个人微信群来活事件安全投递给本机幕僚长 (8093)，并支持微信端反向查询与审批控制塔工单。"""
+    """将个人微信群来活事件安全投递给本机控制塔 (默认 8099)，并支持微信端反向查询与审批工单。"""
 
     def __init__(self, cfg: ChiefConfig, event_log: EventLog | None = None) -> None:
         self._cfg = cfg
@@ -39,11 +39,11 @@ class ChiefOfStaffBridge:
 
     @property
     def base_url(self) -> str:
-        """从 api_url（如 http://127.0.0.1:8093/api/wx_event）自动推导控制塔根地址。"""
+        """从 api_url（如 http://127.0.0.1:8099/api/wx_event）自动推导控制塔根地址。"""
         u = urlsplit(self._cfg.api_url.strip())
         if u.scheme and u.netloc:
             return f"{u.scheme}://{u.netloc}"
-        return "http://127.0.0.1:8093"
+        return "http://127.0.0.1:8099"
 
     def breaker_snapshot(self) -> dict[str, Any]:
         now = time.time()
@@ -160,7 +160,7 @@ class ChiefOfStaffBridge:
         return False, err
 
     # ------------------------------------------------------------------
-    # 反向直控 8093 多 Agent 控制塔（查工单 / 审批 / 查或复位熔断器）
+    # 反向直控控制塔（查工单 / 审批 / 查或复位熔断器）
     # ------------------------------------------------------------------
 
     def get_hub_summary(self) -> tuple[bool, str]:
@@ -259,7 +259,7 @@ class ChiefOfStaffBridge:
             self.reset_local_breaker()
             ok_http, data, err = self._http_json("POST", "/api/jarvis/breakers/reset", {"agent": agent})
             if not ok_http:
-                return False, f"本地上报熔断已复位，但连接 8093 失败：{err}"
+                return False, f"本地上报熔断已复位，但连接控制塔 ({self.base_url}) 失败：{err}"
             msg = str(data.get("message") or "已复位控制塔熔断器。")
             if self._event_log is not None:
                 self._event_log.append("chief.breaker_reset", summary=msg)
@@ -268,7 +268,7 @@ class ChiefOfStaffBridge:
         ok_http, data, err = self._http_json("GET", "/api/jarvis/breakers")
         local_brk = self.breaker_snapshot()
         if not ok_http:
-            return False, f"本地上报熔断：{local_brk['state']}；连接 8093 失败：{err}"
+            return False, f"本地上报熔断：{local_brk['state']}；连接控制塔 ({self.base_url}) 失败：{err}"
         breakers = dict(data.get("breakers") or {})
         lines = [f"微信上报链路熔断：{local_brk['state']} (连续失败 {local_brk['consecutive_failures']} 次)"]
         if not breakers:
