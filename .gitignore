@@ -1,0 +1,25 @@
+# 本地私有配置与密钥（严禁提交）
+config.toml
+*.bak
+*.env
+.env
+.env.*
+*.key
+*.pem
+
+# 运行态数据、日志与本地构建产物
+data/
+logs/
+*.log
+bin/
+dist/
+.tts-venv/
+.venv/
+
+# Python / macOS / IDE
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/

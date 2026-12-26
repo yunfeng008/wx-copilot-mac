@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SOURCE_PATH="${BASH_SOURCE[0]}"
+while [ -L "${SOURCE_PATH}" ]; do
+  LINK_DIR="$(cd -P "$(dirname "${SOURCE_PATH}")" && pwd)"
+  SOURCE_PATH="$(readlink "${SOURCE_PATH}")"
+  [[ "${SOURCE_PATH}" != /* ]] && SOURCE_PATH="${LINK_DIR}/${SOURCE_PATH}"
+done
+ROOT_DIR="$(cd -P "$(dirname "${SOURCE_PATH}")" && pwd)"
+export PYTHONPATH="${ROOT_DIR}/src:${PYTHONPATH:-}"
+
+# 若用户未显式传入 -c / --config，默认使用项目根目录的 config.toml（方便在任意目录直接执行）
+HAS_CFG=0
+for arg in "$@"; do
+  if [[ "$arg" == "-c" || "$arg" == "--config" || "$arg" == --config=* ]]; then
+    HAS_CFG=1
+    break
+  fi
+done
+
+if [[ "${HAS_CFG}" -eq 0 ]]; then
+  exec python3 -m wx_bot -c "${ROOT_DIR}/config.toml" "$@"
+else
+  exec python3 -m wx_bot "$@"
+fi

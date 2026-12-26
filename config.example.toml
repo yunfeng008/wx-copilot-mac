@@ -1,0 +1,203 @@
+# ==============================================================================
+# wx_bot V1 配置文件模板（复制为 config.toml 后修改使用）
+# ==============================================================================
+
+[bot]
+# 强烈建议首次运行保持 true（演练模式：只打印动作日志，不真正操作微信键鼠）
+# 确认日志与 probe 探测结果完全正常后，再改为 false
+dry_run = true
+
+# 你自己的微信昵称（用于在群聊中识别“别人 @ 我”和“我本人亲自发言”）
+self_name = "你的微信昵称"
+
+# 你自己在群里或文件传输助手中唤醒机器人的命令前缀（主号无法 @ 自己，用前缀触发）
+command_prefix = "/bot"
+
+# 机器人发出的消息是否加可见前缀，避免群友误以为是你本人打字（可留空 ""）
+reply_prefix = "[助手] "
+
+# 消息监听轮询间隔（秒），建议 0.3 ~ 0.5 秒以稳定捕获一闪而过的 macOS 通知横幅
+poll_interval_sec = 0.35
+
+# 仅处理以下白名单会话的消息（强烈建议只放个位数目标群与“文件传输助手”）
+# 留空数组 [] 表示不监听任何外部群（最安全）
+allowed_chats = [
+  "文件传输助手",
+  "测试小群",
+]
+
+# 允许触发本机脚本和管理员控制指令（/pause /resume）的发送人名称
+# 主号自己发出的消息（is_self = true）默认拥有权限
+admin_senders = [
+  "文件传输助手",
+]
+
+# 状态文件与日志持久化目录
+data_dir = "./data"
+
+# ==============================================================================
+# 人机协同与防风控安全配置
+# ==============================================================================
+[safety]
+# 发消息前要求用户至少空闲多少秒未动鼠标/键盘（0 表示不等待直接发）
+min_idle_seconds = 5.0
+
+# 如果用户一直在打字，单条消息最多排队等待让路多少秒
+max_wait_for_idle_seconds = 120.0
+
+# 检测到你本人手动在某个群发了消息后，该群自动进入“人工接管静默期”多少分钟
+human_takeover_minutes = 15
+
+# 定时任务在人工接管静默期内是否也暂缓（false 表示定时任务照常发，true 表示也避让）
+takeover_blocks_schedules = false
+
+# 每次拟人化发送之间的随机冷却时间范围（秒）
+min_send_interval_sec = 1.5
+max_send_interval_sec = 3.5
+
+# 频率风控上限（防止异常高频刷屏）
+max_sends_per_minute = 6
+max_sends_per_day = 120
+
+# 发送完成后是否自动切回你之前正在使用的 App
+restore_previous_app = true
+
+# 发送过程中若检测到用户鼠标移动超过该像素，立即紧急刹车中止发送
+mouse_abort_threshold_px = 30.0
+
+# 机器人发出消息末尾附加不可见零宽字符，用于 100% 防止自己回复自己死循环
+append_zero_width_marker = true
+
+# ==============================================================================
+# 零入侵消息监听配置（双引擎）
+# ==============================================================================
+[listener]
+# 是否开启 macOS 通知中心横幅抓取（适合未免打扰的群，延迟极低）
+enable_notifications = true
+
+# 是否开启 WeChat 辅助功能树读取（实测 WeChat 4.2.0 Qt 版已折叠内部控件树，默认关闭省 CPU）
+enable_wechat_ax = false
+
+# 原生桥接器二进制路径（默认会自动查找 ./bin/wx-macos-bridge）
+bridge_path = "./bin/wx-macos-bridge"
+
+# ==============================================================================
+# DeepSeek / OpenAI 兼容大模型配置
+# ==============================================================================
+[llm]
+enabled = false
+# DeepSeek: https://api.deepseek.com/v1
+# OpenAI:   https://api.openai.com/v1
+# Ollama:   http://127.0.0.1:11434/v1
+base_url = "https://api.deepseek.com/v1"
+api_key_env = "DEEPSEEK_API_KEY"
+api_key = ""
+model = "deepseek-chat"
+judge_model = "deepseek-chat"
+temperature = 0.6
+timeout_sec = 45
+max_history_messages = 8
+max_context_messages = 24
+system_prompt = """
+你是主人的个人微信智能助手。回答请自然、简洁、口语化、重点清晰，
+不要使用 Markdown 表格或复杂星号排版（微信聊天窗口不渲染 Markdown），控制在 300 字以内。
+"""
+
+# ==============================================================================
+# 与本机「幕僚长」体系 (127.0.0.1:8093) 双向联动配置
+# ==============================================================================
+[chief]
+enabled = true
+api_url = "http://127.0.0.1:8093/api/wx_event"
+timeout_sec = 10
+
+# ==============================================================================
+# 按群智能旁听策略（strict / smart / always_ai + 幕僚长自动来活联动）
+# ==============================================================================
+[[chat_policies]]
+chat = "测试小群"
+mode = "smart"
+role_hint = "你是群里的智能助理，只在有人明确找主人、求助提问或追问你上一句回复时出面回答，严禁在普通闲聊中插嘴。"
+at_sender = true
+smart_debounce_sec = 3.0
+focus_senders = []
+chief_mode = "off"
+chief_project = ""
+chief_cooldown_sec = 300
+enabled = true
+
+# ==============================================================================
+# 固定规则回复（优先级高于 AI；支持 require_at 防误抢答、use_llm 动态生成）
+# ==============================================================================
+[[rules]]
+name = "测试群被@打招呼自动回"
+chats = ["测试小群"]
+senders = []
+keywords = ["在吗", "机器人测试"]
+reply = "我在呢，有什么需要帮忙的直接说~"
+at_sender = true
+require_at = true
+use_llm = false
+enabled = true
+
+[[rules]]
+name = "特定好友发关键词提醒"
+chats = ["测试小群"]
+senders = ["张三"]
+keywords = ["周报", "进度"]
+reply = "收到，我稍后整理好发群里！"
+at_sender = true
+enabled = false
+
+# ==============================================================================
+# 本机白名单脚本任务（安全设计：仅执行此处显式注册的命令，仅限管理员/主号触发）
+# 触发方式：/bot run <脚本名> [可选参数]
+# ==============================================================================
+[[scripts]]
+name = "time"
+description = "查看当前本机时间与运行负载"
+command = ["uptime"]
+timeout_sec = 10
+enabled = true
+
+[[scripts]]
+name = "disk"
+description = "查看磁盘剩余空间"
+command = ["df", "-h", "/"]
+timeout_sec = 10
+enabled = true
+
+# 示例：自定义 Python 脚本（可把你自己的自动化任务挂在这里）
+# [[scripts]]
+# name = "daily_report"
+# description = "生成今日工作汇总"
+# command = ["python3", "/path/to/daily_report.py"]
+# timeout_sec = 60
+# enabled = false
+
+# ==============================================================================
+# 定时群发任务（支持标准 5 位 Cron：分 时 日 月 周，周 0 或 7 均为周日）
+# ==============================================================================
+[[schedules]]
+name = "工作日早安提醒"
+cron = "0 9 * * 1-5"
+chat = "测试小群"
+# 艾特指定成员列表，例如 ["张三", "李四"]；若要 @所有人 请设 at_all = true（需主号为群主/群管）
+at_users = []
+at_all = false
+# 固定文案（若配置了 script 或 llm_prompt，则会动态生成消息内容）
+message = "大家早安！记得同步一下今天的核心事项~"
+script = ""
+llm_prompt = ""
+enabled = false
+
+[[schedules]]
+name = "每周五下午群公告提醒"
+cron = "30 16 * * 5"
+chat = "测试小群"
+at_users = []
+at_all = true
+message = "各位辛苦一周啦，别忘了今天下班前提交周报哦！"
+script = ""
+llm_prompt = ""
+enabled = false
