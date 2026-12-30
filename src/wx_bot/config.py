@@ -50,6 +50,11 @@ class ListenerConfig:
     enable_notifications: bool = True
     enable_wechat_ax: bool = True
     bridge_path: str = "./bin/wx-macos-bridge"
+    # 后台无焦点窗口 OCR 增量巡检（支持微信主窗口与双击弹出的独立群窗，防漏消息/免打扰兜底）
+    enable_window_ocr: bool = True
+    window_ocr_interval_sec: float = 4.0
+    # 可选指定重点巡检群；留空则自动巡检 allowed_chats（不含文件传输助手）
+    window_ocr_chats: list[str] = field(default_factory=list)
 
 
 def _read_keychain_secret(service: str, account: str, timeout_sec: float = 2.0) -> str:
@@ -261,6 +266,9 @@ def load_config(path: str | Path) -> AppConfig:
         enable_notifications=bool(listener_raw.get("enable_notifications", True)),
         enable_wechat_ax=bool(listener_raw.get("enable_wechat_ax", True)),
         bridge_path=str(listener_raw.get("bridge_path", "./bin/wx-macos-bridge")),
+        enable_window_ocr=bool(listener_raw.get("enable_window_ocr", True)),
+        window_ocr_interval_sec=max(1.5, float(listener_raw.get("window_ocr_interval_sec", 4.0))),
+        window_ocr_chats=[str(x).strip() for x in listener_raw.get("window_ocr_chats", []) if str(x).strip()],
     )
 
     llm = LLMConfig(

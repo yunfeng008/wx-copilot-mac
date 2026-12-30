@@ -81,6 +81,16 @@ enable_wechat_ax = false
 # 原生桥接器二进制路径（默认会自动查找 ./bin/wx-macos-bridge）
 bridge_path = "./bin/wx-macos-bridge"
 
+# 是否开启后台无焦点窗口 OCR 增量巡检（利用 ScreenCaptureKit，不抢焦点、无视免打扰、抓全长消息和自己发言）
+# 推荐把最关注的群在 Mac 微信中双击弹出成独立窗口丢在后台（别最小化），即可每条不漏归档到 data/chat_archive.db
+enable_window_ocr = true
+
+# 后台窗口 OCR 巡检间隔（秒），建议 3.0 ~ 5.0 秒兼顾实时性与低 CPU
+window_ocr_interval_sec = 4.0
+
+# 可选指定仅巡检的重点群名；留空 [] 则自动巡检 allowed_chats 中的全部群聊
+window_ocr_chats = []
+
 # ==============================================================================
 # DeepSeek / OpenAI 兼容大模型配置
 # ==============================================================================

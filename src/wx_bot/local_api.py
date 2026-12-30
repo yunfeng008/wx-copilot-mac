@@ -21,6 +21,8 @@ import logging
 import os
 import threading
 
+from wx_bot.brain.archive import ChatArchive
+from wx_bot.brain.llm import LLMClient
 from wx_bot.brain.memory import ConversationMemory
 from wx_bot.chief_bridge import ChiefOfStaffBridge
 from wx_bot.config import AppConfig
@@ -48,6 +50,8 @@ class LocalControlServer:
         event_log: EventLog | None = None,
         chief: ChiefOfStaffBridge | None = None,
         on_reload: Callable[[AppConfig], None] | None = None,
+        archive: ChatArchive | None = None,
+        llm: LLMClient | None = None,
     ) -> None:
         self._cfg = cfg
         self._safety = safety
@@ -57,6 +61,8 @@ class LocalControlServer:
         self._event_log = event_log
         self._chief = chief
         self._on_reload = on_reload
+        self._archive = archive or memory.archive
+        self._llm = llm
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -91,6 +97,8 @@ class LocalControlServer:
         dispatcher = self._dispatcher
         event_log = self._event_log
         chief = self._chief
+        archive = self._archive
+        llm = self._llm
         web_ui_path = Path(__file__).resolve().parent / "web_ui.html"
 
         class Handler(BaseHTTPRequestHandler):
@@ -160,7 +168,76 @@ class LocalControlServer:
                             "sends_last_minute": snap.sends_last_minute,
                             "sends_today": snap.sends_today,
                             "allowed_chats": list(cfg.bot.allowed_chats),
+                            "archive_enabled": archive is not None,
+                            "window_ocr_enabled": bool(cfg.listener.enable_window_ocr),
                             "chief_breaker": chief.breaker_snapshot() if chief is not None else {"state": "disabled"},
+                        }
+                    )
+                    return
+
+                if u.path == "/archive/chats":
+                    if archive is None:
+                        self._json({"ok": False, "error": "永久归档模块未启用"}, code=503)
+                        return
+                    self._json({"ok": True, "chats": archive.list_chats()})
+                    return
+
+                if u.path == "/archive/history":
+                    if archive is None:
+                        self._json({"ok": False, "error": "永久归档模块未启用"}, code=503)
+                        return
+                    qs = parse_qs(u.query)
+                    chat = (qs.get("chat") or [""])[0].strip()
+                    since = (qs.get("since") or [""])[0].strip() or None
+                    until = (qs.get("until") or [""])[0].strip() or None
+                    sender = (qs.get("sender") or [""])[0].strip()
+                    try:
+                        limit = int((qs.get("limit") or ["200"])[0] or 200)
+                    except ValueError:
+                        limit = 200
+                    if not chat:
+                        self._json({"ok": False, "error": "缺少 chat 参数"}, code=400)
+                        return
+                    entries = archive.get_history(chat, since=since, until=until, sender=sender, limit=limit)
+                    self._json(
+                        {
+                            "ok": True,
+                            "chat": chat,
+                            "count": len(entries),
+                            "items": [e.to_dict() for e in entries],
+                        }
+                    )
+                    return
+
+                if u.path == "/archive/search":
+                    if archive is None:
+                        self._json({"ok": False, "error": "永久归档模块未启用"}, code=503)
+                        return
+                    qs = parse_qs(u.query)
+                    query_str = (qs.get("q") or qs.get("query") or [""])[0].strip()
+                    chat = (qs.get("chat") or [""])[0].strip()
+                    sender = (qs.get("sender") or [""])[0].strip()
+                    since = (qs.get("since") or [""])[0].strip() or None
+                    until = (qs.get("until") or [""])[0].strip() or None
+                    try:
+                        limit = int((qs.get("limit") or ["100"])[0] or 100)
+                    except ValueError:
+                        limit = 100
+                    entries = archive.search(
+                        query_str,
+                        chat_name=chat,
+                        sender=sender,
+                        since=since,
+                        until=until,
+                        limit=limit,
+                    )
+                    self._json(
+                        {
+                            "ok": True,
+                            "query": query_str,
+                            "chat": chat,
+                            "count": len(entries),
+                            "items": [e.to_dict() for e in entries],
                         }
                     )
                     return
@@ -267,6 +344,45 @@ class LocalControlServer:
                     safety.resume()
                     safety.clear_human_takeover()
                     self._json({"ok": True, "paused": False})
+                    return
+
+                if u.path == "/archive/summarize":
+                    if archive is None:
+                        self._json({"ok": False, "error": "永久归档模块未启用"}, code=503)
+                        return
+                    chat_name = str(body.get("chat") or body.get("chat_name") or "").strip()
+                    since = body.get("since", "today")
+                    until = body.get("until") or None
+                    query_str = str(body.get("query") or "").strip()
+                    try:
+                        limit = int(body.get("limit", 300))
+                    except (TypeError, ValueError):
+                        limit = 300
+                    if not chat_name:
+                        self._json({"ok": False, "error": "缺少 chat 参数"}, code=400)
+                        return
+                    result = archive.summarize(
+                        llm,
+                        chat_name,
+                        since=since,
+                        until=until,
+                        query=query_str,
+                        limit=limit,
+                    )
+                    self._json(result, code=200 if result.get("ok") else 400)
+                    return
+
+                if u.path == "/archive/import":
+                    if archive is None:
+                        self._json({"ok": False, "error": "永久归档模块未启用"}, code=503)
+                        return
+                    chat_name = str(body.get("chat") or body.get("chat_name") or "").strip()
+                    raw_text = str(body.get("text") or "")
+                    if not chat_name or not raw_text.strip():
+                        self._json({"ok": False, "error": "缺少 chat 或 text 参数"}, code=400)
+                        return
+                    stats = archive.import_text(chat_name, raw_text, self_name=cfg.bot.self_name)
+                    self._json({"ok": True, "chat": chat_name, **stats})
                     return
 
                 if u.path == "/send":

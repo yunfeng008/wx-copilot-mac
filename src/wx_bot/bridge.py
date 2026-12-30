@@ -77,6 +77,21 @@ class MacOSBridge:
         """读取微信当前激活群聊的真实聊天记录快照（用于发送结果回查校验）。"""
         return self._run("read-chat-history", timeout=8.0)
 
+    def read_chat_windows(
+        self,
+        *,
+        target_chats: list[str] | None = None,
+        include_main_window: bool = True,
+        max_windows: int = 4,
+    ) -> dict[str, Any]:
+        """后台静默 OCR 扫描所有可见微信聊天窗口（含独立弹出群窗），绝不抢焦点。"""
+        payload = {
+            "target_chats": list(target_chats or []),
+            "include_main_window": bool(include_main_window),
+            "max_windows": max(1, int(max_windows)),
+        }
+        return self._run("read-chat-windows", payload=payload, timeout=12.0)
+
     def send_message(
         self,
         chat_name: str,

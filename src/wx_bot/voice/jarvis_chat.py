@@ -69,12 +69,19 @@ class JarvisDialog:
             return list(self._messages[-limit:])
 
     def _inject_group_context_if_mentioned(self, user_text: str) -> str:
-        """如果用户提到了某个白名单个人微信群名，自动附带该群真实旁听聊天记录。"""
+        """如果用户提到了某个白名单个人微信群名，自动附带该群真实归档/旁听聊天记录。"""
         blocks: list[str] = []
+        archive = self._group_memory.archive
         for chat in self._cfg.bot.allowed_chats:
             if chat == "文件传输助手":
                 continue
             if chat in user_text:
+                if archive is not None:
+                    entries = archive.get_history(chat, limit=150)
+                    if entries:
+                        transcript = archive.format_transcript(entries, max_chars=6000)
+                        blocks.append(f"【个人微信群「{chat}」归档聊天记录（共 {len(entries)} 条）】\n{transcript}")
+                        continue
                 transcript = self._group_memory.format_transcript(chat, limit=60)
                 if "暂无更早" not in transcript:
                     blocks.append(f"【个人微信群「{chat}」最近旁听记录】\n{transcript}")

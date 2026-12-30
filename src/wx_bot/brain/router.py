@@ -6,6 +6,7 @@ import logging
 import shlex
 import time
 
+from wx_bot.brain.archive import ChatArchive, parse_time_bound
 from wx_bot.brain.judge import SmartGroupJudge
 from wx_bot.brain.llm import LLMClient
 from wx_bot.brain.memory import ConversationMemory
@@ -31,6 +32,7 @@ class MessageRouter:
         memory: ConversationMemory | None = None,
         chief: ChiefOfStaffBridge | None = None,
         event_log: EventLog | None = None,
+        archive: ChatArchive | None = None,
     ) -> None:
         self._cfg = cfg
         self._safety = safety
@@ -39,6 +41,7 @@ class MessageRouter:
         self._memory = memory
         self._chief = chief
         self._event_log = event_log
+        self._archive = archive or (memory.archive if memory is not None else None)
         self._judge = SmartGroupJudge(
             llm=llm,
             self_name=cfg.bot.self_name,
@@ -61,7 +64,7 @@ class MessageRouter:
             logger.debug("忽略机器人自身回声消息: [%s] %s", msg.chat_name, content[:40])
             return []
 
-        # 2. 静默旁听记录：所有非控制指令的合法消息都默默存入该群记忆，供后续上下文与裁判使用
+        # 2. 静默旁听记录：所有非控制指令的合法消息都默默存入该群记忆与永久归档，供后续上下文与检索总结使用
         if self._memory is not None and not content.startswith("/"):
             self._memory.add_message(
                 msg.chat_name,
@@ -70,6 +73,7 @@ class MessageRouter:
                 is_self=msg.is_self,
                 is_bot=False,
                 is_at_me=msg.is_at_me,
+                source=msg.source,
             )
 
         # 3. 管理员内置控制指令（暂停、恢复、状态、定时清单、记忆查看、远程群发/@人）
@@ -332,6 +336,89 @@ class MessageRouter:
             else:
                 text = f"会话「{target}」最近旁听记忆：\n" + self._memory.format_transcript(target, limit=10)
             return [OutgoingAction(chat_name=msg.chat_name, text=text, priority=1, reason="指令:memory")]
+
+        if cmd == "/search":
+            if self._archive is None:
+                text = "当前未启用永久聊天归档模块。"
+            elif not rest:
+                text = "用法：/search 群名 | 关键词  或  /search 关键词（默认搜当前群/全部群）"
+            else:
+                target_chat = ""
+                q_str = rest
+                if "|" in rest:
+                    target_chat, q_str = [x.strip() for x in rest.split("|", 1)]
+                else:
+                    toks = rest.split(maxsplit=1)
+                    if len(toks) == 2 and toks[0] in self._cfg.bot.allowed_chats:
+                        target_chat, q_str = toks[0], toks[1].strip()
+                    elif msg.chat_name != "文件传输助手":
+                        target_chat = msg.chat_name
+                hits = self._archive.search(q_str, chat_name=target_chat, limit=12)
+                if not hits:
+                    scope = f"群「{target_chat}」" if target_chat else "全部归档群"
+                    text = f"在{scope}中未检索到包含「{q_str}」的记录。"
+                else:
+                    hits_asc = list(reversed(hits))
+                    lines = [f"[{h.timestamp}] ({h.chat_name}) {h.sender}: {h.content}" for h in hits_asc]
+                    text = f"检索「{q_str}」命中 {len(hits_asc)} 条：\n" + "\n".join(lines)
+            return [OutgoingAction(chat_name=msg.chat_name, text=text, priority=1, reason="指令:search")]
+
+        if cmd == "/history":
+            if self._archive is None:
+                text = "当前未启用永久聊天归档模块。"
+            else:
+                target_chat = msg.chat_name
+                since_arg: str | None = "today"
+                limit_num = 30
+                toks = rest.split()
+                if toks:
+                    if toks[0] in self._cfg.bot.allowed_chats or len(toks) >= 2:
+                        target_chat = toks[0]
+                        toks = toks[1:]
+                if toks:
+                    if toks[0].isdigit():
+                        limit_num = max(5, min(100, int(toks[0])))
+                        since_arg = None
+                    elif parse_time_bound(toks[0]) is not None:
+                        since_arg = toks[0]
+                entries = self._archive.get_history(target_chat, since=since_arg, limit=limit_num)
+                if not entries:
+                    text = f"群「{target_chat}」暂无对应归档记录。"
+                else:
+                    text = f"群「{target_chat}」归档记录（{len(entries)} 条）：\n" + self._archive.format_transcript(
+                        entries, max_chars=2400
+                    )
+            return [OutgoingAction(chat_name=msg.chat_name, text=text, priority=1, reason="指令:history")]
+
+        if cmd == "/summary":
+            if self._archive is None:
+                text = "当前未启用永久聊天归档模块。"
+            else:
+                target_chat = msg.chat_name
+                since_arg = "today"
+                focus_q = ""
+                if "|" in rest:
+                    segs = [x.strip() for x in rest.split("|")]
+                    if segs and segs[0]:
+                        target_chat = segs[0]
+                    if len(segs) >= 2 and segs[1]:
+                        if parse_time_bound(segs[1]) is not None:
+                            since_arg = segs[1]
+                            focus_q = " ".join(segs[2:]).strip()
+                        else:
+                            focus_q = " ".join(segs[1:]).strip()
+                elif rest:
+                    toks = rest.split()
+                    if toks[0] in self._cfg.bot.allowed_chats or target_chat == "文件传输助手":
+                        target_chat = toks[0]
+                        toks = toks[1:]
+                    if toks and parse_time_bound(toks[0]) is not None:
+                        since_arg = toks[0]
+                        toks = toks[1:]
+                    focus_q = " ".join(toks).strip()
+                res = self._archive.summarize(self._llm, target_chat, since=since_arg, query=focus_q, limit=300)
+                text = str(res.get("summary") or res.get("error") or "总结失败")
+            return [OutgoingAction(chat_name=msg.chat_name, text=text, priority=1, reason="指令:summary")]
 
         if cmd == "/clear":
             target = rest or msg.chat_name

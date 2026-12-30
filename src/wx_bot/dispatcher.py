@@ -320,6 +320,7 @@ class SerialDispatcher:
                     action.text,
                     is_self=True,
                     is_bot=True,
+                    source="dispatcher",
                 )
         elif result.status == "aborted_by_user":
             if self._event_log is not None:

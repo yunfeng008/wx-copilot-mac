@@ -10,6 +10,7 @@ import signal
 import threading
 import time
 
+from wx_bot.brain.archive import ChatArchive
 from wx_bot.brain.llm import LLMClient
 from wx_bot.brain.memory import ConversationMemory
 from wx_bot.brain.router import MessageRouter
@@ -21,6 +22,7 @@ from wx_bot.dispatcher import SerialDispatcher
 from wx_bot.driver.macos_ui import MacOSWeChatDriver
 from wx_bot.event_log import EventLog
 from wx_bot.listener.macos_zero_touch import MacOSZeroTouchListener
+from wx_bot.listener.window_ocr_watcher import WindowOCRWatcher
 from wx_bot.local_api import LocalControlServer
 from wx_bot.models import IncomingMessage
 from wx_bot.safety import SafetyGuard
@@ -39,10 +41,12 @@ class WeChatBotApp:
 
         self.bridge = MacOSBridge(cfg.resolve_path(cfg.listener.bridge_path))
         self.safety = SafetyGuard(cfg.bot, cfg.safety, self.data_dir / "state.json")
+        self.archive = ChatArchive(self.data_dir / "chat_archive.db")
         self.memory = ConversationMemory(
             self.data_dir / "memory.json",
-            # 单群持久化最多保留 200 条旁听记录，方便事后按人/按主题深度查询；日常对话仍按 max_context_messages 截断省 Token
+            # 单群持久化最多保留 200 条热窗记录，全量长期历史由 chat_archive.db (SQLite + FTS5) 无限期归档
             max_entries_per_chat=max(200, cfg.llm.max_context_messages),
+            archive=self.archive,
         )
         self.llm = LLMClient(cfg.llm)
         self.scripts = ScriptRunner(cfg.scripts)
@@ -56,6 +60,7 @@ class WeChatBotApp:
             memory=self.memory,
             chief=self.chief,
             event_log=self.event_log,
+            archive=self.archive,
         )
         self.scheduler = CronScheduler(cfg.schedules, self.llm, self.scripts)
         self.driver = MacOSWeChatDriver(cfg, self.bridge, self.safety)
@@ -68,6 +73,13 @@ class WeChatBotApp:
             event_log=self.event_log,
         )
         self.listener = MacOSZeroTouchListener(cfg, self.bridge)
+        self.window_ocr = WindowOCRWatcher(
+            cfg,
+            self.bridge,
+            self.archive,
+            memory=self.memory,
+            safety=self.safety,
+        )
         self.local_api = LocalControlServer(
             cfg,
             self.safety,
@@ -76,10 +88,14 @@ class WeChatBotApp:
             event_log=self.event_log,
             chief=self.chief,
             on_reload=self.reload_config,
+            archive=self.archive,
+            llm=self.llm,
         )
         self._stop_event = threading.Event()
         self._lock_file = None
         self._executor: ThreadPoolExecutor | None = None
+        self._ocr_lock = threading.Lock()
+        self._ocr_inflight = False
 
     def reload_config(self, new_cfg: AppConfig) -> None:
         """网页配置台保存后原地热重载所有模块的配置，无需重启 WxBot。"""
@@ -91,6 +107,7 @@ class WeChatBotApp:
         self.driver._cfg = new_cfg
         self.listener._cfg = new_cfg
         self.listener._allowed_chats = set(new_cfg.bot.allowed_chats)
+        self.window_ocr.update_config(new_cfg)
         self.dispatcher._cfg = new_cfg
         self.scheduler.reload(new_cfg.schedules)
         self.local_api.update_config(new_cfg)
@@ -159,6 +176,7 @@ class WeChatBotApp:
         self.local_api.start()
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="wx-worker")
         last_sched_minute = ""
+        last_ocr_ts = 0.0
 
         try:
             while not self._stop_event.is_set():
@@ -181,6 +199,19 @@ class WeChatBotApp:
                 except Exception as exc:
                     logger.exception("监听轮询异常: %s", exc)
 
+                # 1.5 后台无焦点窗口 OCR 增量归档巡检（绝不阻塞通知中心主循环，也绝不触发自动回复）
+                if self.cfg.listener.enable_window_ocr:
+                    ocr_interval = max(1.5, float(self.cfg.listener.window_ocr_interval_sec))
+                    if loop_start - last_ocr_ts >= ocr_interval:
+                        should_submit = False
+                        with self._ocr_lock:
+                            if not self._ocr_inflight:
+                                self._ocr_inflight = True
+                                should_submit = True
+                        if should_submit:
+                            last_ocr_ts = loop_start
+                            self._executor.submit(self._run_window_ocr_async)
+
                 # 2. 每分钟最多提交一次异步定时调度检查（避免定时 AI/脚本阻塞通知监听）
                 try:
                     cur_minute = time.strftime("%Y-%m-%d %H:%M")
@@ -199,8 +230,18 @@ class WeChatBotApp:
             if self._executor is not None:
                 self._executor.shutdown(wait=False, cancel_futures=True)
             self.dispatcher.stop()
+            self.archive.close()
             self._release_single_instance_lock()
             logger.info("wx_bot 已退出。")
+
+    def _run_window_ocr_async(self) -> None:
+        try:
+            self.window_ocr.poll_once()
+        except Exception as exc:
+            logger.exception("后台窗口 OCR 巡检异常: %s", exc)
+        finally:
+            with self._ocr_lock:
+                self._ocr_inflight = False
 
     def _handle_incoming_async(self, msg: IncomingMessage) -> None:
         try:

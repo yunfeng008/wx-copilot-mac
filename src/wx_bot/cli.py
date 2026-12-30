@@ -15,6 +15,7 @@ import time
 import urllib.request
 
 from wx_bot.app import WeChatBotApp
+from wx_bot.brain.archive import ChatArchive
 from wx_bot.brain.llm import LLMClient
 from wx_bot.brain.memory import ConversationMemory
 from wx_bot.brain.router import MessageRouter
@@ -24,6 +25,7 @@ from wx_bot.config import load_config
 from wx_bot.dispatcher import SerialDispatcher
 from wx_bot.driver.macos_ui import MacOSWeChatDriver
 from wx_bot.event_log import EventLog
+from wx_bot.listener.window_ocr_watcher import WindowOCRWatcher
 from wx_bot.models import IncomingMessage, OutgoingAction
 from wx_bot.safety import SafetyGuard
 from wx_bot.voice.jarvis_chat import JarvisDialog
@@ -131,10 +133,15 @@ def _cmd_local_command(args: argparse.Namespace, config_path: Path) -> int:
     data_dir = cfg.resolve_path(cfg.bot.data_dir)
     bridge = MacOSBridge(cfg.resolve_path(cfg.listener.bridge_path))
     safety = SafetyGuard(cfg.bot, cfg.safety, data_dir / "state.json")
-    memory = ConversationMemory(data_dir / "memory.json", max_entries_per_chat=max(30, cfg.llm.max_context_messages))
+    archive = ChatArchive(data_dir / "chat_archive.db")
+    memory = ConversationMemory(
+        data_dir / "memory.json",
+        max_entries_per_chat=max(200, cfg.llm.max_context_messages),
+        archive=archive,
+    )
     llm = LLMClient(cfg.llm)
     scripts = ScriptRunner(cfg.scripts)
-    router = MessageRouter(cfg, safety, llm, scripts, memory=memory)
+    router = MessageRouter(cfg, safety, llm, scripts, memory=memory, archive=archive)
     driver = MacOSWeChatDriver(cfg, bridge, safety)
     dispatcher = SerialDispatcher(cfg, driver, safety, bridge.idle_seconds, memory=memory)
 
@@ -185,9 +192,11 @@ def _cmd_say(args: argparse.Namespace, config_path: Path) -> int:
 def _cmd_ask(args: argparse.Namespace, config_path: Path) -> int:
     cfg = load_config(config_path)
     data_dir = cfg.resolve_path(cfg.bot.data_dir)
+    archive = ChatArchive(data_dir / "chat_archive.db")
     memory = ConversationMemory(
         data_dir / "memory.json",
         max_entries_per_chat=max(200, cfg.llm.max_context_messages),
+        archive=archive,
     )
     llm = LLMClient(cfg.llm)
     dialog = JarvisDialog(cfg, llm, memory, data_dir / "jarvis_dialog.json")
@@ -221,9 +230,11 @@ def _cmd_ask(args: argparse.Namespace, config_path: Path) -> int:
 def _cmd_talk(args: argparse.Namespace, config_path: Path) -> int:
     cfg = load_config(config_path)
     data_dir = cfg.resolve_path(cfg.bot.data_dir)
+    archive = ChatArchive(data_dir / "chat_archive.db")
     memory = ConversationMemory(
         data_dir / "memory.json",
         max_entries_per_chat=max(200, cfg.llm.max_context_messages),
+        archive=archive,
     )
     llm = LLMClient(cfg.llm)
     dialog = JarvisDialog(cfg, llm, memory, data_dir / "jarvis_dialog.json")
@@ -475,6 +486,116 @@ def _cmd_replay(args: argparse.Namespace, config_path: Path) -> int:
     return 0
 
 
+def _cmd_archive(args: argparse.Namespace, config_path: Path) -> int:
+    """永久聊天归档查询、检索、AI 总结、导入与后台窗口即时扫描。"""
+    cfg = load_config(config_path)
+    data_dir = cfg.resolve_path(cfg.bot.data_dir)
+    archive = ChatArchive(data_dir / "chat_archive.db")
+    # 触发一次 memory.json 存量自动迁移（若库为空）
+    memory = ConversationMemory(
+        data_dir / "memory.json",
+        max_entries_per_chat=max(200, cfg.llm.max_context_messages),
+        archive=archive,
+    )
+    action = args.archive_action
+    try:
+        if action == "chats":
+            chats = archive.list_chats()
+            if args.json:
+                print(json.dumps({"ok": True, "chats": chats}, ensure_ascii=False, indent=2))
+            else:
+                if not chats:
+                    print("暂无已归档群聊记录。")
+                else:
+                    for c in chats:
+                        print(
+                            f"- {c['chat_name']} | 共 {c['count']} 条 | "
+                            f"{c['first_timestamp']} ~ {c['last_timestamp']}"
+                        )
+            return 0
+
+        if action == "history":
+            entries = archive.get_history(
+                args.chat,
+                since=args.since or None,
+                until=args.until or None,
+                sender=args.sender or "",
+                limit=args.limit,
+            )
+            if args.json:
+                print(
+                    json.dumps(
+                        {"ok": True, "chat": args.chat, "count": len(entries), "items": [e.to_dict() for e in entries]},
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+            else:
+                print(archive.format_transcript(entries, max_chars=0))
+            return 0
+
+        if action == "search":
+            entries = archive.search(
+                args.q or "",
+                chat_name=args.chat or "",
+                sender=args.sender or "",
+                since=args.since or None,
+                until=args.until or None,
+                limit=args.limit,
+            )
+            if args.json:
+                print(
+                    json.dumps(
+                        {"ok": True, "query": args.q, "count": len(entries), "items": [e.to_dict() for e in entries]},
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+            else:
+                if not entries:
+                    print("未检索到匹配记录。")
+                else:
+                    for e in reversed(entries):
+                        print(f"[{e.timestamp}] ({e.chat_name}) {e.sender}: {e.content}")
+            return 0
+
+        if action == "summary":
+            llm = LLMClient(cfg.llm)
+            res = archive.summarize(
+                llm,
+                args.chat,
+                since=args.since or "today",
+                until=args.until or None,
+                query=args.query or "",
+                limit=args.limit,
+            )
+            if args.json:
+                print(json.dumps(res, ensure_ascii=False, indent=2))
+            else:
+                print(res.get("summary") or res.get("error") or "")
+            return 0 if res.get("ok") else 1
+
+        if action == "import":
+            if args.file:
+                raw_text = Path(args.file).expanduser().read_text(encoding="utf-8")
+            else:
+                raw_text = sys.stdin.read()
+            stats = archive.import_text(args.chat, raw_text, self_name=cfg.bot.self_name)
+            print(json.dumps({"ok": True, "chat": args.chat, **stats}, ensure_ascii=False, indent=2))
+            return 0
+
+        if action == "scan":
+            bridge = MacOSBridge(cfg.resolve_path(cfg.listener.bridge_path))
+            safety = SafetyGuard(cfg.bot, cfg.safety, data_dir / "state.json")
+            watcher = WindowOCRWatcher(cfg, bridge, archive, memory=memory, safety=safety)
+            stats = watcher.poll_once()
+            print(json.dumps({"ok": True, "targets": watcher.target_chats(), **stats}, ensure_ascii=False, indent=2))
+            return 0
+    finally:
+        archive.close()
+    return 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="wxbot",
@@ -508,6 +629,43 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--type", default="", help="按事件类型前缀过滤（例如 wx. 或 safety.）")
     rp.add_argument("--today", action="store_true", help="仅查看今日事件")
     rp.add_argument("--json", action="store_true", help="以 JSON 格式输出回放数据")
+
+    ar = sub.add_parser("archive", help="永久聊天归档查询、检索、AI 总结、导入与后台无焦点窗口扫描")
+    ar_sub = ar.add_subparsers(dest="archive_action", required=True)
+
+    ar_chats = ar_sub.add_parser("chats", help="列出已归档群聊与消息数统计")
+    ar_chats.add_argument("--json", action="store_true", help="JSON 格式输出")
+
+    ar_hist = ar_sub.add_parser("history", help="按时间范围拉取某群完整聊天记录")
+    ar_hist.add_argument("--chat", required=True, help="群名")
+    ar_hist.add_argument("--since", default="today", help="开始时间（today/yesterday/24h/7d/YYYY-MM-DD）")
+    ar_hist.add_argument("--until", default="", help="结束时间（可选）")
+    ar_hist.add_argument("--sender", default="", help="按发言人过滤（可选）")
+    ar_hist.add_argument("--limit", type=int, default=200, help="最多条数（默认 200）")
+    ar_hist.add_argument("--json", action="store_true", help="JSON 格式输出")
+
+    ar_search = ar_sub.add_parser("search", help="全文检索已归档聊天记录")
+    ar_search.add_argument("--q", default="", help="检索关键词（空格分隔多词 AND）")
+    ar_search.add_argument("--chat", default="", help="限定群名（留空搜全部群）")
+    ar_search.add_argument("--sender", default="", help="按发言人过滤（可选）")
+    ar_search.add_argument("--since", default="", help="开始时间（可选）")
+    ar_search.add_argument("--until", default="", help="结束时间（可选）")
+    ar_search.add_argument("--limit", type=int, default=50, help="最多条数（默认 50）")
+    ar_search.add_argument("--json", action="store_true", help="JSON 格式输出")
+
+    ar_sum = ar_sub.add_parser("summary", help="调用大模型对某群指定时段归档记录生成结构化总结")
+    ar_sum.add_argument("--chat", required=True, help="群名")
+    ar_sum.add_argument("--since", default="today", help="开始时间（默认 today，支持 24h/7d/YYYY-MM-DD）")
+    ar_sum.add_argument("--until", default="", help="结束时间（可选）")
+    ar_sum.add_argument("--query", default="", help="可选聚焦问题/主题")
+    ar_sum.add_argument("--limit", type=int, default=300, help="最多纳入总结的消息条数")
+    ar_sum.add_argument("--json", action="store_true", help="JSON 格式输出")
+
+    ar_imp = ar_sub.add_parser("import", help="将手动复制或合并转发的历史聊天文本导入归档库")
+    ar_imp.add_argument("--chat", required=True, help="目标群名")
+    ar_imp.add_argument("--file", default="", help="文本文件路径（省略则从标准输入读取）")
+
+    ar_sub.add_parser("scan", help="立即执行一次后台无焦点微信窗口 OCR 扫描并归档")
 
     ts = sub.add_parser("test-send", help="单次安全测试发送（默认演练模式，加 --live 真实发送）")
     ts.add_argument("--chat", required=True, help="目标会话名（推荐先用 文件传输助手 测试）")
@@ -590,6 +748,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args, config_path)
     if cmd == "replay":
         return _cmd_replay(args, config_path)
+    if cmd == "archive":
+        return _cmd_archive(args, config_path)
     if cmd in ("pause", "resume", "status"):
         return _cmd_control(cmd, config_path)
     if cmd == "run":

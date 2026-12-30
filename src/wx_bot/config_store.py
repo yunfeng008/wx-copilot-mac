@@ -135,7 +135,14 @@ def serialize_config_to_toml(raw: dict[str, Any]) -> str:
             lines,
             "listener",
             raw["listener"],
-            ["enable_notifications", "enable_wechat_ax", "bridge_path"],
+            [
+                "enable_notifications",
+                "enable_wechat_ax",
+                "bridge_path",
+                "enable_window_ocr",
+                "window_ocr_interval_sec",
+                "window_ocr_chats",
+            ],
         )
 
     if isinstance(raw.get("llm"), dict):

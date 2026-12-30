@@ -40,10 +40,10 @@ class MacOSZeroTouchListener(MessageListener):
         """采集初始屏幕与通知快照作为基线，不产生任何触发事件。"""
         if self._cfg.listener.enable_notifications:
             for msg in self._poll_notifications(record_only=True):
-                self._mark_cross_dedup(msg.chat_name, msg.content)
+                self._mark_cross_dedup(msg.chat_name, msg.sender, msg.content)
         if self._cfg.listener.enable_wechat_ax:
             for msg in self._poll_wechat_ax(record_only=True):
-                self._mark_cross_dedup(msg.chat_name, msg.content)
+                self._mark_cross_dedup(msg.chat_name, msg.sender, msg.content)
         self._warmed_up = True
         logger.info("零入侵监听器冷启动基线采集完成（历史消息已忽略）。")
 
@@ -58,14 +58,14 @@ class MacOSZeroTouchListener(MessageListener):
         if self._cfg.listener.enable_wechat_ax:
             results.extend(self._poll_wechat_ax(record_only=False))
 
-        # 跨引擎去重与白名单过滤
+        # 跨引擎去重与白名单过滤（包含 sender，避免不同群友 20 秒内连发“收到”被误杀）
         filtered: list[IncomingMessage] = []
         for msg in results:
             if self._allowed_chats and msg.chat_name not in self._allowed_chats:
                 continue
-            if self._is_cross_dup(msg.chat_name, msg.content):
+            if self._is_cross_dup(msg.chat_name, msg.sender, msg.content):
                 continue
-            self._mark_cross_dedup(msg.chat_name, msg.content)
+            self._mark_cross_dedup(msg.chat_name, msg.sender, msg.content)
             filtered.append(msg)
         return filtered
 
@@ -339,14 +339,14 @@ class MacOSZeroTouchListener(MessageListener):
         while dq and dq[0][0] < cutoff:
             dq.popleft()
 
-    def _is_cross_dup(self, chat_name: str, content: str) -> bool:
+    def _is_cross_dup(self, chat_name: str, sender: str, content: str) -> bool:
         now = time.time()
         self._prune_deque(self._cross_engine_dedup, now - 20.0)
-        key = self._hash_key("cross", chat_name, content)
+        key = self._hash_key("cross", chat_name, sender, content)
         return any(k == key for _, k in self._cross_engine_dedup)
 
-    def _mark_cross_dedup(self, chat_name: str, content: str) -> None:
+    def _mark_cross_dedup(self, chat_name: str, sender: str, content: str) -> None:
         now = time.time()
         self._prune_deque(self._cross_engine_dedup, now - 20.0)
-        key = self._hash_key("cross", chat_name, content)
+        key = self._hash_key("cross", chat_name, sender, content)
         self._cross_engine_dedup.append((now, key))

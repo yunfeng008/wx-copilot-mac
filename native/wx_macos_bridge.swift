@@ -1023,6 +1023,257 @@ func cmdReadChatHistory() {
     ])
 }
 
+/// 静默截取单个微信窗口（主窗口或独立弹出的群聊窗口），返回带归一化坐标的 OCR 文本块。
+/// 全程不激活微信、不移动鼠标、不抢夺前台窗口焦点。
+func captureWindowOCRBlocks(win: SCWindow, isMainWindow: Bool) -> [String: Any]? {
+    let filter = SCContentFilter(desktopIndependentWindow: win)
+    let config = SCStreamConfiguration()
+    let scale = min(1.5, 1600.0 / max(1.0, Double(win.frame.width)))
+    config.width = max(1, Int(Double(win.frame.width) * max(1.0, scale)))
+    config.height = max(1, Int(Double(win.frame.height) * max(1.0, scale)))
+    config.showsCursor = false
+    config.scalesToFit = true
+
+    let semShot = DispatchSemaphore(value: 0)
+    var capturedImage: CGImage?
+    SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, _ in
+        capturedImage = image
+        semShot.signal()
+    }
+    if semShot.wait(timeout: .now() + 2.5) == .timedOut {
+        return nil
+    }
+    guard let fullImg = capturedImage else {
+        return nil
+    }
+
+    let winW = max(Double(win.frame.width), 300.0)
+    let winH = max(Double(win.frame.height), 200.0)
+
+    // 主窗口需裁掉左侧会话列表；双击弹出的独立群聊窗口没有左侧会话栏，整窗识别即可
+    let paneImg: CGImage
+    if isMainWindow {
+        let leftCutRatio = min(0.38, max(0.24, 310.0 / winW))
+        let cropX = Int(Double(fullImg.width) * leftCutRatio)
+        let cropW = max(1, fullImg.width - cropX)
+        let cropRect = CGRect(x: cropX, y: 0, width: cropW, height: fullImg.height)
+        paneImg = fullImg.cropping(to: cropRect) ?? fullImg
+    } else {
+        paneImg = fullImg
+    }
+
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    req.recognitionLanguages = ["zh-Hans", "en-US"]
+    req.usesLanguageCorrection = true
+
+    let handler = VNImageRequestHandler(cgImage: paneImg, options: [:])
+    do {
+        try handler.perform([req])
+    } catch {
+        return nil
+    }
+
+    let observations = (req.results ?? []).sorted { a, b in
+        if abs(a.boundingBox.midY - b.boundingBox.midY) > 0.012 {
+            return a.boundingBox.midY > b.boundingBox.midY
+        }
+        return a.boundingBox.minX < b.boundingBox.minX
+    }
+
+    let topHeaderRatio = min(0.14, max(0.06, 60.0 / winH))
+    let bottomInputRatio = min(0.28, max(0.18, 155.0 / winH))
+
+    var headerLines: [String] = []
+    var blocks: [[String: Any]] = []
+
+    for obs in observations {
+        guard let candidate = obs.topCandidates(1).first else { continue }
+        let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { continue }
+        let box = obs.boundingBox
+        if box.midY >= (1.0 - topHeaderRatio) {
+            headerLines.append(text)
+            continue
+        }
+        if box.midY <= bottomInputRatio {
+            continue
+        }
+        if box.midY < 0.33 && box.maxX < 0.45 && box.minX < 0.06 {
+            continue
+        }
+        blocks.append([
+            "text": text,
+            "min_x": Double(box.minX),
+            "max_x": Double(box.maxX),
+            "mid_y": Double(box.midY),
+            "height": Double(box.height),
+        ])
+    }
+
+    let rawWinTitle = (win.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let headerTitle = headerLines.first(where: { !normalizeForMatch(stripGroupMemberCount($0)).isEmpty }) ?? (headerLines.first ?? "")
+    let resolvedTitle: String
+    if !isMainWindow && !rawWinTitle.isEmpty && rawWinTitle != "微信" && rawWinTitle != "WeChat" {
+        resolvedTitle = stripGroupMemberCount(rawWinTitle)
+    } else if !headerTitle.isEmpty {
+        resolvedTitle = stripGroupMemberCount(headerTitle)
+    } else {
+        resolvedTitle = stripGroupMemberCount(rawWinTitle)
+    }
+
+    return [
+        "window_id": Int(win.windowID),
+        "window_title": rawWinTitle,
+        "chat_title": resolvedTitle,
+        "is_main": isMainWindow,
+        "width": Double(win.frame.width),
+        "height": Double(win.frame.height),
+        "blocks": blocks,
+    ]
+}
+
+/// 枚举并静默 OCR 扫描所有可见微信聊天窗口（含后台被遮挡的独立弹出群窗），绝不抢焦点。
+func cmdReadChatWindows() {
+    if let reason = currentDisplayState().blockReason() {
+        emitJSON([
+            "ok": false,
+            "status": "screen_locked",
+            "detail": reason,
+            "windows": [],
+        ])
+        return
+    }
+    guard CGPreflightScreenCaptureAccess() else {
+        emitJSON([
+            "ok": false,
+            "status": "screen_recording_denied",
+            "detail": "未授予 macOS「屏幕录制」权限，无法后台静默扫描微信窗口",
+            "windows": [],
+        ])
+        return
+    }
+    guard let wechat = findRunningApp(bundleID: wechatBundleID) else {
+        emitJSON([
+            "ok": false,
+            "status": "wechat_inactive",
+            "detail": "微信当前未运行",
+            "windows": [],
+        ])
+        return
+    }
+
+    // 可选从 stdin 读取筛选参数：target_chats / include_main_window / max_windows
+    var targetChats: [String] = []
+    var includeMainWindow = true
+    var maxWindows = 4
+    let stdinData = FileHandle.standardInput.readDataToEndOfFile()
+    if !stdinData.isEmpty,
+       let obj = try? JSONSerialization.jsonObject(with: stdinData) as? [String: Any] {
+        if let arr = obj["target_chats"] as? [String] {
+            targetChats = arr.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        }
+        if let inc = obj["include_main_window"] as? Bool {
+            includeMainWindow = inc
+        }
+        if let mw = obj["max_windows"] as? Int, mw > 0 {
+            maxWindows = min(10, mw)
+        }
+    }
+    let normalizedTargets = Set(targetChats.map { normalizeForMatch(stripGroupMemberCount($0)) }.filter { !$0.isEmpty })
+
+    let pid = wechat.processIdentifier
+    let semList = DispatchSemaphore(value: 0)
+    var candidateWindows: [SCWindow] = []
+    SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { content, _ in
+        if let windows = content?.windows {
+            candidateWindows = windows.filter {
+                $0.owningApplication?.processID == pid
+                    && $0.frame.width >= 300
+                    && $0.frame.height >= 200
+            }
+        }
+        semList.signal()
+    }
+    if semList.wait(timeout: .now() + 2.0) == .timedOut {
+        emitJSON([
+            "ok": false,
+            "status": "timeout",
+            "detail": "枚举微信窗口列表超时",
+            "windows": [],
+        ])
+        return
+    }
+
+    guard !candidateWindows.isEmpty else {
+        emitJSON([
+            "ok": true,
+            "status": "no_windows",
+            "detail": "未发现未最小化的微信聊天窗口",
+            "windows": [],
+        ])
+        return
+    }
+
+    // 识别主窗口：优先标题为「微信/WeChat」且宽 >= 650 的最大窗口，其次取面积最大且宽 >= 650 的窗口
+    let mainWindowID: CGWindowID? = {
+        let titledMain = candidateWindows
+            .filter {
+                let t = ($0.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                return (t.isEmpty || t == "微信" || t == "WeChat") && $0.frame.width >= 650
+            }
+            .max(by: { ($0.frame.width * $0.frame.height) < ($1.frame.width * $1.frame.height) })
+        if let m = titledMain {
+            return m.windowID
+        }
+        if candidateWindows.count == 1, let only = candidateWindows.first, only.frame.width >= 650 {
+            return only.windowID
+        }
+        return candidateWindows
+            .filter { $0.frame.width >= 680 }
+            .max(by: { ($0.frame.width * $0.frame.height) < ($1.frame.width * $1.frame.height) })?
+            .windowID
+    }()
+
+    // 独立群聊窗口优先（精准对应目标群且无需裁左侧栏），主窗口排后作为兜底
+    var selected: [(SCWindow, Bool)] = []
+    for win in candidateWindows {
+        let isMain = (win.windowID == mainWindowID)
+        if isMain {
+            continue
+        }
+        let rawTitle = (win.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let normTitle = normalizeForMatch(stripGroupMemberCount(rawTitle))
+        if !normalizedTargets.isEmpty && !normTitle.isEmpty {
+            let matched = normalizedTargets.contains { target in
+                normTitle == target || normTitle.contains(target) || target.contains(normTitle)
+            }
+            if !matched {
+                continue
+            }
+        }
+        selected.append((win, false))
+    }
+
+    if includeMainWindow, let mID = mainWindowID, let mainWin = candidateWindows.first(where: { $0.windowID == mID }) {
+        selected.append((mainWin, true))
+    }
+
+    var results: [[String: Any]] = []
+    for (win, isMain) in selected.prefix(maxWindows) {
+        if let item = captureWindowOCRBlocks(win: win, isMainWindow: isMain) {
+            results.append(item)
+        }
+    }
+
+    emitJSON([
+        "ok": true,
+        "status": "ok",
+        "detail": "",
+        "windows": results,
+    ])
+}
+
 func cmdReadNotifications() {
     guard AXIsProcessTrusted() else {
         emitJSON(["ok": false, "status": "not_trusted", "items": []])
@@ -1358,6 +1609,8 @@ case "read-wechat-ax":
     cmdReadWeChatAX()
 case "read-chat-history":
     cmdReadChatHistory()
+case "read-chat-windows":
+    cmdReadChatWindows()
 case "read-notifications":
     cmdReadNotifications()
 case "send":
@@ -1366,6 +1619,6 @@ default:
     emitJSON([
         "ok": false,
         "status": "error",
-        "detail": "未知子命令: \(command)。支持: check-auth, idle, probe, read-wechat-ax, read-chat-history, read-notifications, send",
+        "detail": "未知子命令: \(command)。支持: check-auth, idle, probe, read-wechat-ax, read-chat-history, read-chat-windows, read-notifications, send",
     ])
 }
