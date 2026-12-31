@@ -1,0 +1,33 @@
+name: 功能建议
+description: 提出新功能想法或体验改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出改进建议！请先了解本项目安全边界：**明确不做**拉人/踢人、修改群公告、批量营销群发、自动加好友等高危或灰产功能。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么场景或痛点？
+      placeholder: 描述你日常使用中遇到的具体问题
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的实现方式
+      placeholder: 你希望这个功能如何工作或如何配置？
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: pr_willing
+    attributes:
+      label: 参与意愿（可选）
+      options:
+        - label: 我愿意尝试提交 PR 实现该功能
+          required: false

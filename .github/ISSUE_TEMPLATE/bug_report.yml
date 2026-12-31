@@ -1,0 +1,65 @@
+name: Bug 反馈 / 兼容问题
+description: 反馈运行报错、发消息失败、或新版本 macOS / 微信适配问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！为便于快速定位问题，请先在本机运行 `./wxbot doctor` 并粘贴脱敏后的结果。
+        **安全提醒**：提交前请务必隐去真实群名、微信昵称、API Key、手机号等个人隐私信息。
+
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS 版本与芯片
+      placeholder: 例如：macOS 15.3 / Apple Silicon (M3)
+    validations:
+      required: true
+
+  - type: input
+    id: wechat_version
+    attributes:
+      label: 微信客户端版本
+      placeholder: 例如：WeChat 4.2.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题现象与复现步骤
+      description: 清晰描述触发条件、预期结果与实际发生的情况
+      placeholder: |
+        1. 执行了什么操作或命令
+        2. 预期行为是什么
+        3. 实际发生了什么（附报错信息）
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor_output
+    attributes:
+      label: "./wxbot doctor 输出（请先脱敏）"
+      description: 运行 `./wxbot doctor` 后粘贴输出，有助于排除权限与配置问题
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 补充日志或 ./wxbot replay 输出（可选，请先脱敏）
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前自检
+      options:
+        - label: 我已脱敏所有真实群名、微信昵称、API Key 与敏感信息
+          required: true
+        - label: 我已确认在「系统设置 → 隐私与安全性」中授予辅助功能权限（回查需屏幕录制权限），且目标群未开启“消息免打扰”
+          required: true
