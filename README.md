@@ -4,6 +4,10 @@
 >
 > 纯 Python 3.11+ 标准库（零第三方核心依赖） · 原生 Swift 菜单栏与桥接层 · 防抢鼠标 · 防社死 · 硬急停 · 自动脱敏 · GPL-3.0 开源。
 
+<p align="center">
+  <img src="./assets/demo.gif" alt="wx-copilot-mac 零入侵微信副驾与安全护栏演示" width="900" />
+</p>
+
 ---
 
 ## 为什么做 wx-bot？

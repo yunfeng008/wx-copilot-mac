@@ -68,7 +68,7 @@ def scan_repo(extra_forbidden_words: list[str] | None = None) -> list[str]:
             if fn in FORBIDDEN_FILENAMES or fn.endswith(FORBIDDEN_SUFFIXES):
                 findings.append(f"{rel} [禁止入库的敏感/备份文件]")
                 continue
-            if fp.suffix in (".pyc", ".png", ".jpg", ".jpeg", ".mp3", ".wav", ".aiff", ".tar", ".gz", ".zip"):
+            if fp.suffix in (".pyc", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp3", ".wav", ".aiff", ".tar", ".gz", ".zip"):
                 continue
             try:
                 text = fp.read_text(encoding="utf-8", errors="replace")
