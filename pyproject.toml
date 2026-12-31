@@ -7,7 +7,14 @@ name = "wx-bot"
 version = "0.1.0"
 description = "macOS 个人微信零入侵人机协同自动化助手（V1）"
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "yunfeng008" }]
 requires-python = ">=3.11"
+classifiers = [
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3.11",
+]
 dependencies = []
 
 [project.scripts]
