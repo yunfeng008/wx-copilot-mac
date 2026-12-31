@@ -744,6 +744,53 @@ function makeField(labelText, hintText){
   return f;
 }
 
+function buildChatSelect(currentVal, opts){
+  const sel = document.createElement('select');
+  const chats = (state && state.bot && Array.isArray(state.bot.allowed_chats)) ? state.bot.allowed_chats : [];
+  const cur = String(currentVal || '').trim();
+  const includeWildcard = !!(opts && opts.includeWildcard);
+
+  if(!chats.length && !includeWildcard && !cur){
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = '请先在「群聊」添加白名单';
+    sel.appendChild(o);
+  }else if(!cur){
+    const ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = '请选择白名单群聊';
+    sel.appendChild(ph);
+  }
+
+  // 若历史配置中的群名暂不在白名单内，保留原值避免静默丢失
+  if(cur && cur !== '*' && !chats.includes(cur)){
+    const o = document.createElement('option');
+    o.value = cur;
+    o.textContent = `${cur}（未在白名单）`;
+    sel.appendChild(o);
+  }
+
+  chats.forEach(c=>{
+    const o = document.createElement('option');
+    o.value = c;
+    o.textContent = c;
+    sel.appendChild(o);
+  });
+
+  if(includeWildcard){
+    const ow = document.createElement('option');
+    ow.value = '*';
+    ow.textContent = '*（所有白名单群默认兜底）';
+    sel.appendChild(ow);
+  }
+
+  sel.value = cur;
+  sel.onchange = ()=>{
+    if(opts && opts.onChange) opts.onChange(sel.value);
+  };
+  return sel;
+}
+
 function parseCronToUI(cron){
   const parts = String(cron||'').trim().split(/\s+/);
   if(parts.length!==5) return {freq:'custom', time:'09:00', days:[1,2,3,4,5]};
@@ -853,6 +900,9 @@ function renderAllowedChats(){
     del.onclick = ()=>{
       state.bot.allowed_chats.splice(idx, 1);
       renderAllowedChats();
+      renderPolicies();
+      renderSchedules();
+      renderRules();
       setDirty(true);
     };
     tag.appendChild(txt);
@@ -870,7 +920,9 @@ function addAllowedChat(){
   }
   inp.value = '';
   renderAllowedChats();
+  renderPolicies();
   renderSchedules();
+  renderRules();
   setDirty(true);
   showToast(`已添加「${val}」`);
 }
@@ -940,10 +992,16 @@ function renderPolicies(){
     grid.className = 'grid-2';
 
     const fChat = makeField('微信群名称', '');
-    const iChat = document.createElement('input');
-    iChat.type = 'text'; iChat.value = p.chat || ''; iChat.placeholder = '与微信群名一致（* 为默认兜底）';
-    iChat.oninput = ()=>{p.chat = iChat.value.trim(); title.textContent = p.chat || `群策略 ${idx+1}`; setDirty(true);};
-    fChat.insertBefore(iChat, fChat.lastChild);
+    const sChat = buildChatSelect(p.chat, {
+      includeWildcard: true,
+      onChange: val=>{
+        p.chat = val;
+        title.textContent = val === '*' ? '默认兜底策略 (*)' : (val || `群策略 ${idx+1}`);
+        setDirty(true);
+      },
+    });
+    if(p.chat === '*') title.textContent = '默认兜底策略 (*)';
+    fChat.insertBefore(sChat, fChat.lastChild);
 
     const fMode = makeField('回复模式', '');
     const sMode = document.createElement('select');
@@ -1030,8 +1088,11 @@ function renderPolicies(){
 }
 
 function addPolicy(){
+  const chats = (state.bot && state.bot.allowed_chats) || [];
+  const used = new Set((state.chat_policies || []).map(x=>x.chat));
+  const nextChat = chats.find(c=>!used.has(c)) || chats[0] || '';
   state.chat_policies.push({
-    chat: '',
+    chat: nextChat,
     mode: 'smart',
     role_hint: '你是群里的智能助理，只在有人明确找主人或提问求助时回复，普通闲聊不插嘴。',
     at_sender: true,
@@ -1057,18 +1118,6 @@ function renderSchedules(){
     box.appendChild(emp);
     return;
   }
-
-  const chatListId = 'allowedChatsDatalist';
-  let dl = document.getElementById(chatListId);
-  if(!dl){
-    dl = document.createElement('datalist');
-    dl.id = chatListId;
-    document.body.appendChild(dl);
-  }
-  dl.textContent = '';
-  (state.bot.allowed_chats || []).forEach(c=>{
-    const o = document.createElement('option'); o.value = c; dl.appendChild(o);
-  });
 
   list.forEach((s, idx)=>{
     const card = document.createElement('div');
@@ -1123,11 +1172,11 @@ function renderSchedules(){
     grid.className = 'grid-3';
 
     const fChat = makeField('目标群聊', '');
-    const iChat = document.createElement('input');
-    iChat.type = 'text'; iChat.setAttribute('list', chatListId);
-    iChat.value = s.chat || ''; iChat.placeholder = '选择或输入群名';
-    iChat.oninput = ()=>{s.chat = iChat.value.trim(); setDirty(true);};
-    fChat.insertBefore(iChat, fChat.lastChild);
+    const sChat = buildChatSelect(s.chat, {
+      includeWildcard: false,
+      onChange: val=>{s.chat = val; setDirty(true);},
+    });
+    fChat.insertBefore(sChat, fChat.lastChild);
 
     const fFreq = makeField('频率', '');
     const sFreq = document.createElement('select');
@@ -1370,13 +1419,40 @@ function renderRules(){
     const moreBody = document.createElement('div');
     moreBody.className = 'more-body grid-2';
 
-    const fChats = makeField('生效群聊（留空表示全部白名单）', '');
-    const iChats = document.createElement('input');
-    iChats.type='text'; iChats.value = joinList(r.chats);
-    iChats.oninput = ()=>{r.chats = splitList(iChats.value); setDirty(true);};
-    fChats.insertBefore(iChats, fChats.lastChild);
+    const fChats = makeField('生效群聊（不选表示全部白名单群）', '');
+    fChats.classList.add('full');
+    const chatPickWrap = document.createElement('div');
+    chatPickWrap.className = 'wd-group';
+    const allAllowed = Array.from(new Set([...(state.bot.allowed_chats || []), ...(r.chats || [])]));
+    if(!allAllowed.length){
+      const sp = document.createElement('span');
+      sp.style.fontSize = '12.5px'; sp.style.color = 'var(--text-3)';
+      sp.textContent = '请先在「群聊」添加白名单会话';
+      chatPickWrap.appendChild(sp);
+    }else{
+      allAllowed.forEach(c=>{
+        const b = document.createElement('button');
+        b.type = 'button';
+        const isOn = (r.chats || []).includes(c);
+        b.className = 'wd-btn' + (isOn ? ' on' : '');
+        b.textContent = c;
+        b.onclick = ()=>{
+          r.chats = Array.isArray(r.chats) ? r.chats : [];
+          if(r.chats.includes(c)){
+            r.chats = r.chats.filter(x=>x!==c);
+          }else{
+            r.chats.push(c);
+          }
+          b.classList.toggle('on', r.chats.includes(c));
+          setDirty(true);
+        };
+        chatPickWrap.appendChild(b);
+      });
+    }
+    fChats.insertBefore(chatPickWrap, fChats.lastChild);
 
     const fSenders = makeField('限定发送人（留空表示所有人）', '');
+    fSenders.classList.add('full');
     const iSenders = document.createElement('input');
     iSenders.type='text'; iSenders.value = joinList(r.senders);
     iSenders.oninput = ()=>{r.senders = splitList(iSenders.value); setDirty(true);};
