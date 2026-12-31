@@ -3,294 +3,651 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>微信机器人配置中心 · WxBot</title>
 <style>
 :root{
-  --bg:#f5f5f7;--card:#ffffff;--card-soft:#f2f2f7;--text:#1d1d1f;--text-2:#6e6e73;--text-3:#86868b;
-  --line:rgba(0,0,0,.09);--accent:#007aff;--accent-soft:rgba(0,122,255,.11);
-  --green:#34c759;--green-soft:rgba(52,199,89,.13);--orange:#ff9500;--orange-soft:rgba(255,149,0,.14);
-  --red:#ff3b30;--red-soft:rgba(255,59,48,.12);--shadow:0 4px 20px rgba(0,0,0,.05);
+  color-scheme:light dark;
+  --bg:#f5f5f7;
+  --surface:#ffffff;
+  --surface-2:rgba(118,118,128,.09);
+  --surface-hover:rgba(118,118,128,.14);
+  --text:#1d1d1f;
+  --text-2:#6e6e73;
+  --text-3:#86868b;
+  --sep:rgba(60,60,67,.12);
+  --border:rgba(0,0,0,.07);
+  --blue:#007aff;
+  --blue-soft:rgba(0,122,255,.12);
+  --green:#34c759;
+  --green-soft:rgba(52,199,89,.14);
+  --orange:#ff9500;
+  --orange-soft:rgba(255,149,0,.14);
+  --red:#ff3b30;
+  --red-soft:rgba(255,59,48,.12);
+  --shadow:0 1px 3px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.03);
+  --seg-bg:rgba(118,118,128,.12);
+  --seg-active:#ffffff;
+  --seg-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 1px rgba(0,0,0,.04);
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#000000;--card:#1c1c1e;--card-soft:#2c2c2e;--text:#f5f5f7;--text-2:#a1a1a6;--text-3:#8e8e93;
-    --line:rgba(255,255,255,.12);--accent:#0a84ff;--accent-soft:rgba(10,132,255,.18);
-    --green:#30d158;--green-soft:rgba(48,209,88,.18);--orange:#ff9f0a;--orange-soft:rgba(255,159,10,.18);
-    --red:#ff453a;--red-soft:rgba(255,69,58,.18);--shadow:0 8px 28px rgba(0,0,0,.45);
+    --bg:#000000;
+    --surface:#1c1c1e;
+    --surface-2:rgba(118,118,128,.22);
+    --surface-hover:rgba(118,118,128,.3);
+    --text:#f5f5f7;
+    --text-2:#98989d;
+    --text-3:#636366;
+    --sep:rgba(84,84,88,.48);
+    --border:rgba(255,255,255,.08);
+    --blue:#0a84ff;
+    --blue-soft:rgba(10,132,255,.2);
+    --green:#30d158;
+    --green-soft:rgba(48,209,88,.18);
+    --orange:#ff9f0a;
+    --orange-soft:rgba(255,159,10,.18);
+    --red:#ff453a;
+    --red-soft:rgba(255,69,58,.18);
+    --shadow:0 2px 12px rgba(0,0,0,.35);
+    --seg-bg:rgba(118,118,128,.24);
+    --seg-active:#3a3a3c;
+    --seg-shadow:0 1px 4px rgba(0,0,0,.35);
   }
 }
+
 *{box-sizing:border-box}
+html,body{margin:0;padding:0}
 body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
-  line-height:1.5;padding-bottom:96px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+  font-size:14px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:92px;
 }
-.wrap{max-width:920px;margin:0 auto;padding:24px 18px}
-.topbar{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  margin-bottom:20px;
+
+.wrap{
+  max-width:760px;
+  margin:0 auto;
+  padding:28px 20px 24px;
 }
-.brand{display:flex;align-items:center;gap:12px}
-.logo{
-  width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#07c160,#00a651);
-  color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;
-  box-shadow:0 6px 18px rgba(7,193,96,.28);
+
+/* 顶部极简栏 */
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
 }
-.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.2px}
-.brand p{margin:2px 0 0;font-size:13px;color:var(--text-2)}
-.status-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.app-icon{
+  width:40px;height:40px;border-radius:11px;
+  background:linear-gradient(180deg,#34c759 0%,#24a148 100%);
+  color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(52,199,89,.25),inset 0 1px 0 rgba(255,255,255,.25);
+  flex-shrink:0;
+}
+.brand h1{
+  margin:0;
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:-.02em;
+  line-height:1.2;
+}
+.brand .sub{
+  margin:3px 0 0;
+  font-size:12px;
+  color:var(--text-2);
+}
+
+.status-bar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
 .pill{
-  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
-  font-size:13px;font-weight:500;background:var(--card);border:1px solid var(--line);color:var(--text-2);
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:999px;
+  font-size:12px;font-weight:500;
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text-2);
 }
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
 .pill.ok{background:var(--green-soft);color:var(--green);border-color:transparent}
 .pill.warn{background:var(--orange-soft);color:var(--orange);border-color:transparent}
-.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-.tabs{
-  display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;
-  border:1px solid var(--line);margin-bottom:20px;overflow-x:auto;
+
+/* Apple Segmented Control */
+.segmented{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:2px;
+  padding:3px;
+  border-radius:10px;
+  background:var(--seg-bg);
+  margin-bottom:24px;
 }
-.tab{
-  flex:1;min-width:120px;border:0;background:transparent;color:var(--text-2);
-  padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;
-  transition:all .15s ease;white-space:nowrap;
+.seg-btn{
+  border:0;
+  background:transparent;
+  color:var(--text-2);
+  padding:7px 10px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:500;
+  font-family:inherit;
+  cursor:pointer;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+  white-space:nowrap;
 }
-.tab:hover{color:var(--text)}
-.tab.active{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(0,122,255,.25)}
+.seg-btn:hover{color:var(--text)}
+.seg-btn[aria-selected="true"]{
+  background:var(--seg-active);
+  color:var(--text);
+  font-weight:600;
+  box-shadow:var(--seg-shadow);
+}
+.seg-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
 .panel{display:none}
 .panel.active{display:block}
-.sec-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap;
+
+/* 分组标题 */
+.group-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 4px 8px;
+  margin-top:20px;
 }
-.sec-head h2{margin:0;font-size:17px;font-weight:700}
-.sec-head .hint{font-size:13px;color:var(--text-2);margin-top:2px}
+.group-head:first-child{margin-top:0}
+.group-title{
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--text-2);
+  letter-spacing:.01em;
+}
+.group-hint{
+  font-size:12px;
+  color:var(--text-3);
+  margin-top:2px;
+}
+
+/* Apple 卡片 / Inset Grouped List */
 .card{
-  background:var(--card);border:1px solid var(--line);border-radius:18px;
-  padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  margin-bottom:12px;
+  overflow:hidden;
+  transition:opacity .15s ease;
 }
-.card.disabled{opacity:.65}
-.card-top{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;
+.card.disabled{opacity:.58}
+.card-pad{padding:16px 18px}
+
+.card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:13px 18px;
+  border-bottom:1px solid var(--sep);
 }
-.card-title-row{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}
-.badge{
-  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
-  font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);
+.card-head-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  flex-wrap:wrap;
 }
-.badge.green{background:var(--green-soft);color:var(--green)}
-.badge.orange{background:var(--orange-soft);color:var(--orange)}
-.badge.red{background:var(--red-soft);color:var(--red)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card-name{
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:-.01em;
+}
+.card-actions{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+}
+
+.chip{
+  display:inline-flex;align-items:center;
+  padding:2px 8px;border-radius:999px;
+  font-size:11.5px;font-weight:500;
+  background:var(--surface-2);color:var(--text-2);
+}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.orange{background:var(--orange-soft);color:var(--orange)}
+
+/* 分组设置行（macOS System Settings 风格） */
+.list-group{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  margin-bottom:16px;
+  overflow:hidden;
+}
+.setting-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:12px 18px;
+  border-bottom:1px solid var(--sep);
+}
+.setting-row:last-child{border-bottom:0}
+.setting-label{min-width:0;flex:1}
+.setting-label .t{font-size:14px;font-weight:500;color:var(--text)}
+.setting-label .d{font-size:12px;color:var(--text-3);margin-top:2px}
+.setting-ctrl{flex-shrink:0;display:flex;align-items:center;gap:8px}
+.setting-ctrl input[type=text],
+.setting-ctrl input[type=number]{width:200px}
+.setting-ctrl input[type=number]{width:96px;text-align:right}
+
+@media (max-width:600px){
+  .setting-row{flex-direction:column;align-items:stretch;gap:8px}
+  .setting-ctrl{justify-content:flex-end}
+  .setting-ctrl input[type=text]{width:100%}
+}
+
+/* 表单网格 */
+.form-body{padding:14px 18px 16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .full{grid-column:1 / -1}
-@media (max-width:680px){.grid,.grid-3{grid-template-columns:1fr}}
+@media (max-width:620px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
 .field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:13px;font-weight:600;color:var(--text-2)}
-.field small{font-size:12px;color:var(--text-3)}
+.field label{font-size:12px;font-weight:500;color:var(--text-2)}
+.field small{font-size:11.5px;color:var(--text-3)}
+
 input[type=text],input[type=number],input[type=time],select,textarea{
-  width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);
-  background:var(--card-soft);color:var(--text);font-size:14px;font-family:inherit;outline:none;
-  transition:border-color .15s ease,box-shadow .15s ease;
+  width:100%;
+  padding:8px 11px;
+  border-radius:9px;
+  border:1px solid var(--sep);
+  background:var(--surface-2);
+  color:var(--text);
+  font-size:13.5px;
+  font-family:inherit;
+  outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
 }
 input:focus,select:focus,textarea:focus{
-  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+  background:var(--surface);
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px var(--blue-soft);
 }
-textarea{resize:vertical;min-height:66px}
-.switch-row{
-  display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0;
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+
+/* 原生 Apple Toggle Switch */
+.switch{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  cursor:pointer;
+  flex-shrink:0;
 }
-.chk{
-  display:inline-flex;align-items:center;gap:7px;font-size:14px;cursor:pointer;user-select:none;
+.switch input{
+  appearance:none;
+  -webkit-appearance:none;
+  width:42px;height:25px;
+  border-radius:999px;
+  background:rgba(120,120,128,.28);
+  position:relative;
+  margin:0;
+  cursor:pointer;
+  transition:background .2s ease;
 }
-.chk input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.switch input::after{
+  content:"";
+  position:absolute;
+  top:2px;left:2px;
+  width:21px;height:21px;
+  border-radius:50%;
+  background:#ffffff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 1px rgba(0,0,0,.1);
+  transition:transform .2s cubic-bezier(.34,1.2,.64,1);
+}
+.switch input:checked{background:var(--green)}
+.switch input:checked::after{transform:translateX(17px)}
+.switch input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.inline-toggle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 12px;
+  border-radius:10px;
+  background:var(--surface-2);
+  font-size:13px;
+}
+
+/* 折叠「更多选项」 */
+details.more{
+  margin-top:12px;
+  border-top:1px solid var(--sep);
+  padding-top:10px;
+}
+details.more summary{
+  list-style:none;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12.5px;
+  font-weight:500;
+  color:var(--blue);
+  cursor:pointer;
+  user-select:none;
+}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{
+  content:"▸";
+  display:inline-block;
+  font-size:11px;
+  transition:transform .16s ease;
+}
+details.more[open] summary::before{transform:rotate(90deg)}
+details.more .more-body{margin-top:12px}
+
+/* 按钮 */
 .btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:8px 14px;border-radius:10px;border:1px solid var(--line);
-  background:var(--card);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;
-  transition:all .14s ease;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:7px 13px;border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:13px;font-weight:500;font-family:inherit;
+  cursor:pointer;
+  transition:background .14s ease,opacity .14s ease;
+  white-space:nowrap;
 }
-.btn:hover{filter:brightness(.97)}
-.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
-.btn.danger{background:var(--red-soft);color:var(--red);border-color:transparent}
-.btn.soft{background:var(--card-soft);border-color:transparent}
-.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
-.wd-group{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.btn:hover{background:var(--surface-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{
+  background:var(--blue);color:#fff;border-color:transparent;font-weight:600;
+}
+.btn.primary:hover{filter:brightness(1.06);background:var(--blue)}
+.btn.link{
+  border:0;background:transparent;color:var(--blue);padding:4px 6px;font-weight:500;
+}
+.btn.link:hover{background:var(--blue-soft)}
+.btn.link-danger{
+  border:0;background:transparent;color:var(--red);padding:4px 6px;font-weight:500;
+}
+.btn.link-danger:hover{background:var(--red-soft)}
+.btn.danger-pill{
+  border:0;background:var(--red-soft);color:var(--red);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;
+}
+.btn.danger-pill:hover{filter:brightness(.95)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+
+/* 星期选择 */
+.wd-group{display:flex;gap:6px;flex-wrap:wrap}
 .wd-btn{
-  padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card-soft);
-  color:var(--text-2);font-size:12.5px;font-weight:600;cursor:pointer;
+  padding:5px 10px;border-radius:8px;border:1px solid var(--sep);
+  background:var(--surface-2);color:var(--text-2);
+  font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;
 }
-.wd-btn.on{background:var(--accent);color:#fff;border-color:transparent}
-.tags-box{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wd-btn.on{background:var(--blue);color:#fff;border-color:transparent}
+
+/* 白名单标签 */
+.tags-box{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .tag{
-  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
-  background:var(--card-soft);border:1px solid var(--line);font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px 5px 12px;border-radius:999px;
+  background:var(--surface-2);font-size:13px;font-weight:500;
 }
 .tag button{
-  border:0;background:transparent;color:var(--text-3);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;
+  border:0;background:transparent;color:var(--text-3);
+  cursor:pointer;font-size:15px;line-height:1;padding:0 2px;
 }
 .tag button:hover{color:var(--red)}
+
+.add-row{display:flex;gap:8px}
+.add-row input{flex:1}
+
 .empty{
-  text-align:center;padding:34px 16px;color:var(--text-3);font-size:14px;
-  background:var(--card);border:1px dashed var(--line);border-radius:16px;
+  text-align:center;
+  padding:32px 16px;
+  color:var(--text-3);
+  font-size:13px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
 }
+
+/* 底部毛玻璃保存条 */
 .save-dock{
   position:fixed;left:0;right:0;bottom:0;z-index:100;
-  background:color-mix(in srgb,var(--card) 88%,transparent);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border-top:1px solid var(--line);padding:12px 18px;
+  background:color-mix(in srgb,var(--surface) 84%,transparent);
+  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border-top:1px solid var(--sep);
+  padding:11px 20px;
 }
 .save-inner{
-  max-width:920px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  max-width:760px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
-.save-msg{font-size:13.5px;color:var(--text-2);font-weight:500}
+.save-msg{font-size:12.5px;color:var(--text-2);font-weight:500}
 .save-msg.dirty{color:var(--orange)}
 .save-msg.ok{color:var(--green)}
 .save-msg.err{color:var(--red)}
+
+/* 顶部轻提示 */
 .toast{
-  position:fixed;top:20px;right:20px;z-index:200;padding:11px 16px;border-radius:12px;
-  background:#1d1d1f;color:#fff;font-size:14px;font-weight:500;box-shadow:0 10px 28px rgba(0,0,0,.22);
-  opacity:0;transform:translateY(-10px);pointer-events:none;transition:all .2s ease;
+  position:fixed;top:18px;left:50%;z-index:200;
+  transform:translate(-50%,-14px);
+  padding:9px 16px;border-radius:999px;
+  background:rgba(29,29,31,.92);color:#fff;
+  backdrop-filter:blur(12px);
+  font-size:13px;font-weight:500;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+  opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;
 }
-.toast.show{opacity:1;transform:translateY(0)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">
+  <header class="header">
     <div class="brand">
-      <div class="logo">微</div>
+      <div class="app-icon" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+      </div>
       <div>
         <h1>微信机器人配置中心</h1>
-        <p id="cfgPathLine">正在读取本机配置…</p>
+        <p class="sub" id="cfgPathLine">正在读取配置…</p>
       </div>
     </div>
     <div class="status-bar">
       <span class="pill" id="stRunPill"><span class="dot"></span><span id="stRunText">检测中</span></span>
       <span class="pill" id="stModePill">模式</span>
-      <span class="pill" id="stSendPill">今日发送 0</span>
+      <span class="pill" id="stSendPill">今日 0 条</span>
       <button class="btn sm" id="togglePauseBtn" onclick="togglePause()">暂停</button>
+      <button class="btn danger-pill" onclick="emergencyStop()" title="立即暂停并清空发送队列">急停</button>
     </div>
-  </div>
+  </header>
 
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="groups" onclick="switchTab('groups')">👥 群聊与成员</button>
-    <button class="tab" data-tab="schedules" onclick="switchTab('schedules')">⏰ 定时群发 / @所有人</button>
-    <button class="tab" data-tab="rules" onclick="switchTab('rules')">⚡ 关键词规则</button>
-    <button class="tab" data-tab="basic" onclick="switchTab('basic')">⚙️ 基础与安全</button>
-  </div>
+  <nav class="segmented" role="tablist" aria-label="配置分区">
+    <button class="seg-btn" role="tab" aria-selected="true" data-tab="groups" onclick="switchTab('groups')">群聊</button>
+    <button class="seg-btn" role="tab" aria-selected="false" data-tab="schedules" onclick="switchTab('schedules')">定时发送</button>
+    <button class="seg-btn" role="tab" aria-selected="false" data-tab="rules" onclick="switchTab('rules')">关键词规则</button>
+    <button class="seg-btn" role="tab" aria-selected="false" data-tab="basic" onclick="switchTab('basic')">基础与安全</button>
+  </nav>
 
-  <!-- 1. 群聊与成员 -->
-  <section class="panel active" id="panel-groups">
-    <div class="card">
-      <div class="sec-head" style="margin-bottom:10px">
-        <div>
-          <h2>白名单会话（允许机器人监听/发送的群）</h2>
-          <div class="hint">在这里添加微信群名称（需与微信左侧列表完全一致），定时任务与群策略里的群也会自动加入这里。</div>
-        </div>
-      </div>
-      <div class="tags-box" id="allowedTagsBox" style="margin-bottom:12px"></div>
-      <div style="display:flex;gap:8px;max-width:440px">
-        <input type="text" id="newAllowedInput" placeholder="输入微信群名称，例如：产品研发群" onkeydown="if(event.key==='Enter')addAllowedChat()">
-        <button class="btn primary" onclick="addAllowedChat()">+ 添加群</button>
-      </div>
-    </div>
-
-    <div class="sec-head">
+  <!-- 1. 群聊 -->
+  <section class="panel active" id="panel-groups" role="tabpanel">
+    <div class="group-head">
       <div>
-        <h2>按群智能策略与重点关注成员</h2>
-        <div class="hint">可为每个群单独设置响应方式（智能旁听 / 仅@我 / 每条都回）、群内人设，以及要重点留意的群成员。</div>
+        <div class="group-title">白名单会话</div>
+        <div class="group-hint">仅监听和发送这里登记的微信群，名称需与微信左侧列表一致</div>
       </div>
-      <button class="btn primary" onclick="addPolicy()">+ 新增群策略</button>
+    </div>
+    <div class="card card-pad">
+      <div class="tags-box" id="allowedTagsBox"></div>
+      <div class="add-row">
+        <input type="text" id="newAllowedInput" placeholder="输入微信群名称，按回车添加" onkeydown="if(event.key==='Enter')addAllowedChat()">
+        <button class="btn primary" onclick="addAllowedChat()">添加</button>
+      </div>
+    </div>
+
+    <div class="group-head">
+      <div>
+        <div class="group-title">按群策略</div>
+        <div class="group-hint">为每个群设置回复方式、群内人设及控制塔联动</div>
+      </div>
+      <button class="btn link" onclick="addPolicy()">+ 新增群策略</button>
     </div>
     <div id="policiesList"></div>
   </section>
 
-  <!-- 2. 定时群发 / @所有人 -->
-  <section class="panel" id="panel-schedules">
-    <div class="sec-head">
+  <!-- 2. 定时发送 -->
+  <section class="panel" id="panel-schedules" role="tabpanel">
+    <div class="group-head">
       <div>
-        <h2>定时群发任务（支持每天/工作日/每周几 &amp; @所有人）</h2>
-        <div class="hint">无需手写 Cron！选好频率和时间，勾选 @所有人 或填 @指定成员，保存后立刻生效。</div>
+        <div class="group-title">定时群发任务</div>
+        <div class="group-hint">选好频率和时间即可，支持 @所有人 与 AI 动态生成文案</div>
       </div>
-      <button class="btn primary" onclick="addSchedule()">+ 新建定时任务</button>
+      <button class="btn link" onclick="addSchedule()">+ 新建定时任务</button>
     </div>
     <div id="schedulesList"></div>
   </section>
 
   <!-- 3. 关键词规则 -->
-  <section class="panel" id="panel-rules">
-    <div class="sec-head">
+  <section class="panel" id="panel-rules" role="tabpanel">
+    <div class="group-head">
       <div>
-        <h2>固定关键词规则（优先级高于 AI）</h2>
-        <div class="hint">命中指定群、指定成员和关键词时自动回复，可勾选“仅被 @我 时触发”防止误抢答。</div>
+        <div class="group-title">关键词自动回复</div>
+        <div class="group-hint">优先级高于 AI 智能旁听，适合固定问答与快捷提醒</div>
       </div>
-      <button class="btn primary" onclick="addRule()">+ 新增规则</button>
+      <button class="btn link" onclick="addRule()">+ 新增规则</button>
     </div>
     <div id="rulesList"></div>
   </section>
 
   <!-- 4. 基础与安全 -->
-  <section class="panel" id="panel-basic">
-    <div class="card">
-      <h2 style="margin:0 0 14px;font-size:16px">机器人基础设置</h2>
-      <div class="grid">
-        <div class="field">
-          <label>我的微信昵称（self_name）</label>
-          <input type="text" id="bSelfName" oninput="syncBasic()">
-          <small>用于在群里识别“别人 @我”以及“我本人亲自发言”。</small>
+  <section class="panel" id="panel-basic" role="tabpanel">
+    <div class="group-head">
+      <div class="group-title">基础设置</div>
+    </div>
+    <div class="list-group">
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">演练模式（dry_run）</div>
+          <div class="d">开启时仅记录日志，不真正操作微信发送消息</div>
         </div>
-        <div class="field">
-          <label>管理员发送人（逗号分隔）</label>
-          <input type="text" id="bAdminSenders" oninput="syncBasic()" placeholder="文件传输助手">
-          <small>允许发送 /pause、/resume 等控制指令的会话或发送人。</small>
+        <div class="setting-ctrl">
+          <label class="switch"><input type="checkbox" role="switch" id="bDryRun" onchange="syncBasic()"></label>
         </div>
-        <div class="field">
-          <label>命令唤醒前缀（command_prefix）</label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">我的微信昵称</div>
+          <div class="d">用于识别群内“@我”以及本人亲自发言</div>
+        </div>
+        <div class="setting-ctrl">
+          <input type="text" id="bSelfName" oninput="syncBasic()" placeholder="与微信昵称一致">
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">回复前缀</div>
+          <div class="d">留空表示以自然口吻直接发言，不附加 [助手]</div>
+        </div>
+        <div class="setting-ctrl">
+          <input type="text" id="bReplyPrefix" oninput="syncBasic()" placeholder="留空不加前缀">
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">命令唤醒前缀</div>
+          <div class="d">在文件传输助手或群内调用指令的前缀</div>
+        </div>
+        <div class="setting-ctrl">
           <input type="text" id="bCmdPrefix" oninput="syncBasic()" placeholder="/bot">
         </div>
-        <div class="field">
-          <label>机器人回复前缀（reply_prefix）</label>
-          <input type="text" id="bReplyPrefix" oninput="syncBasic()" placeholder="留空表示不加前缀">
-          <small>留空时直接以自然口吻发言，不带 [助手] 前缀。</small>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">管理员会话 / 发送人</div>
+          <div class="d">允许发送 /pause、/resume 等控制指令（逗号分隔）</div>
         </div>
-        <div class="field full">
-          <div class="switch-row">
-            <label class="chk">
-              <input type="checkbox" id="bDryRun" onchange="syncBasic()">
-              <span>演练模式（dry_run：开启时只写日志，不真正操作微信发送）</span>
-            </label>
-          </div>
+        <div class="setting-ctrl">
+          <input type="text" id="bAdminSenders" oninput="syncBasic()" placeholder="文件传输助手">
         </div>
       </div>
     </div>
 
-    <div class="card">
-      <h2 style="margin:0 0 14px;font-size:16px">人机协同与防风控安全</h2>
-      <div class="grid-3">
-        <div class="field">
-          <label>发消息前等待空闲（秒）</label>
+    <div class="group-head">
+      <div class="group-title">人机协同与安全</div>
+    </div>
+    <div class="list-group">
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">发送前空闲等待（秒）</div>
+          <div class="d">键鼠空闲满该时长后再发送，绝不抢占焦点</div>
+        </div>
+        <div class="setting-ctrl">
           <input type="number" step="0.5" min="0" id="sMinIdle" oninput="syncBasic()">
-          <small>键鼠空闲满该秒数再发，防抢焦点。</small>
         </div>
-        <div class="field">
-          <label>人工接管静默（分钟）</label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">本人发言接管静默（分钟）</div>
+          <div class="d">你在某群亲自发言后，机器人在该群自动静默的时长</div>
+        </div>
+        <div class="setting-ctrl">
           <input type="number" min="0" id="sTakeoverMin" oninput="syncBasic()">
-          <small>你亲自发言后该群静默时长。</small>
         </div>
-        <div class="field">
-          <label>每日发送上限（条）</label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">每日发送上限（条）</div>
+          <div class="d">触发上限后自动拦截，降低平台风控风险</div>
+        </div>
+        <div class="setting-ctrl">
           <input type="number" min="1" id="sMaxDay" oninput="syncBasic()">
         </div>
       </div>
-      <div class="switch-row" style="margin-top:8px">
-        <label class="chk">
-          <input type="checkbox" id="sTakeoverBlocksSched" onchange="syncBasic()">
-          <span>人工接管期间也暂缓定时任务（默认关闭，定时任务照常发）</span>
-        </label>
-        <label class="chk">
-          <input type="checkbox" id="sRestoreApp" onchange="syncBasic()">
-          <span>发完消息自动切回原应用</span>
-        </label>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">发送后自动切回原应用</div>
+          <div class="d">发完消息立刻归还你之前正在使用的窗口</div>
+        </div>
+        <div class="setting-ctrl">
+          <label class="switch"><input type="checkbox" role="switch" id="sRestoreApp" onchange="syncBasic()"></label>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="t">人工接管期间暂缓定时任务</div>
+          <div class="d">关闭时定时播报不受人工接管静默期影响</div>
+        </div>
+        <div class="setting-ctrl">
+          <label class="switch"><input type="checkbox" role="switch" id="sTakeoverBlocksSched" onchange="syncBasic()"></label>
+        </div>
       </div>
     </div>
   </section>
@@ -298,15 +655,15 @@ textarea{resize:vertical;min-height:66px}
 
 <div class="save-dock">
   <div class="save-inner">
-    <div class="save-msg" id="saveStatus">已同步最新配置</div>
-    <div style="display:flex;gap:8px">
-      <button class="btn soft" onclick="loadAll()">重新读取</button>
-      <button class="btn primary" id="saveBtn" onclick="saveAll()">💾 保存并立即生效</button>
+    <div class="save-msg" id="saveStatus">所有更改已保存</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" onclick="loadAll()">还原</button>
+      <button class="btn primary" id="saveBtn" onclick="saveAll()">保存并生效</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 let state = null;
@@ -316,12 +673,19 @@ const WEEKDAYS = [
   {v:1,l:'周一'},{v:2,l:'周二'},{v:3,l:'周三'},{v:4,l:'周四'},{v:5,l:'周五'},{v:6,l:'周六'},{v:0,l:'周日'}
 ];
 
+const CHIEF_LABELS = {
+  off: '',
+  ask: '控制塔 · 确认',
+  investigate: '控制塔 · 排查',
+  auto_fix: '控制塔 · 自动修'
+};
+
 function showToast(msg){
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(()=>el.classList.remove('show'), 2600);
+  showToast._t = setTimeout(()=>el.classList.remove('show'), 2400);
 }
 
 function setDirty(flag, msg, cls){
@@ -331,30 +695,55 @@ function setDirty(flag, msg, cls){
     el.textContent = msg;
     el.className = 'save-msg ' + (cls || '');
   }else if(isDirty){
-    el.textContent = '● 有未保存的修改，点击右侧「保存并立即生效」';
+    el.textContent = '有未保存的更改（⌘S 保存）';
     el.className = 'save-msg dirty';
   }else{
-    el.textContent = '✓ 已与 config.toml 同步并热生效';
+    el.textContent = '所有更改已保存';
     el.className = 'save-msg ok';
   }
 }
 
 function switchTab(name){
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  document.querySelectorAll('.seg-btn').forEach(b=>{
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-' + name));
 }
 
 function splitList(str){
   return String(str||'').replace(/，/g,',').split(',').map(s=>s.trim()).filter(Boolean);
 }
-
 function joinList(arr){
   return Array.isArray(arr) ? arr.join(', ') : '';
 }
-
 function pad2(n){return String(Math.max(0,parseInt(n,10)||0)).padStart(2,'0');}
 
-// 将 5 位 Cron 解析为可视化选项：{freq, time, days}
+function makeSwitch(checked, onChange){
+  const lb = document.createElement('label');
+  lb.className = 'switch';
+  const inp = document.createElement('input');
+  inp.type = 'checkbox';
+  inp.setAttribute('role', 'switch');
+  inp.checked = !!checked;
+  inp.onchange = ()=>onChange(inp.checked);
+  lb.appendChild(inp);
+  return lb;
+}
+
+function makeField(labelText, hintText){
+  const f = document.createElement('div');
+  f.className = 'field';
+  const lb = document.createElement('label');
+  lb.textContent = labelText;
+  const sm = document.createElement('small');
+  sm.textContent = hintText || '';
+  if(!hintText) sm.style.display = 'none';
+  f.appendChild(lb);
+  f.appendChild(sm);
+  return f;
+}
+
 function parseCronToUI(cron){
   const parts = String(cron||'').trim().split(/\s+/);
   if(parts.length!==5) return {freq:'custom', time:'09:00', days:[1,2,3,4,5]};
@@ -389,13 +778,13 @@ function buildCronFromUI(freq, timeStr, days){
 function humanizeCron(cron){
   const u = parseCronToUI(cron);
   if(u.freq==='daily') return `每天 ${u.time}`;
-  if(u.freq==='workday') return `工作日（周一至周五）${u.time}`;
-  if(u.freq==='weekend') return `周末（周六、周日）${u.time}`;
+  if(u.freq==='workday') return `工作日 ${u.time}`;
+  if(u.freq==='weekend') return `周末 ${u.time}`;
   if(u.freq==='weekly'){
     const map = {0:'周日',1:'周一',2:'周二',3:'周三',4:'周四',5:'周五',6:'周六'};
     return `每${u.days.map(d=>map[d]||d).join('、')} ${u.time}`;
   }
-  return `自定义 Cron：${cron||'未填写'}`;
+  return cron || '未设置时间';
 }
 
 async function refreshStatus(){
@@ -410,15 +799,15 @@ async function refreshStatus(){
     if(d.paused){
       runPill.className = 'pill warn';
       runTxt.textContent = '已暂停';
-      pauseBtn.textContent = '恢复运行';
+      pauseBtn.textContent = '恢复';
     }else{
       runPill.className = 'pill ok';
       runTxt.textContent = '运行中';
       pauseBtn.textContent = '暂停';
     }
-    modePill.className = d.dry_run ? 'pill warn' : 'pill ok';
-    modePill.textContent = d.dry_run ? '演练模式 (不真发)' : '真实发送模式';
-    sendPill.textContent = `今日发送 ${d.sends_today||0}`;
+    modePill.className = d.dry_run ? 'pill warn' : 'pill';
+    modePill.textContent = d.dry_run ? '演练模式' : '真实发送';
+    sendPill.textContent = `今日 ${d.sends_today||0} 条`;
   }catch(e){}
 }
 
@@ -427,7 +816,18 @@ async function togglePause(){
   const ep = statusCache.paused ? '/resume' : '/pause';
   await fetch(ep, {method:'POST'});
   await refreshStatus();
-  showToast(statusCache.paused ? '已暂停微信机器人' : '已恢复微信机器人运行');
+  showToast(statusCache.paused ? '已暂停机器人' : '已恢复运行');
+}
+
+async function emergencyStop(){
+  if(!confirm('确定触发全局急停？将立刻暂停并清空所有排队消息。')) return;
+  try{
+    await fetch('/emergency-stop', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({reason:'web_ui'})});
+    await refreshStatus();
+    showToast('已触发全局急停');
+  }catch(e){
+    showToast('急停请求失败');
+  }
 }
 
 function renderAllowedChats(){
@@ -437,7 +837,7 @@ function renderAllowedChats(){
   if(!list.length){
     const s = document.createElement('span');
     s.style.color = 'var(--text-3)'; s.style.fontSize = '13px';
-    s.textContent = '暂无白名单会话，请在下方输入群名称添加。';
+    s.textContent = '暂无白名单群聊';
     box.appendChild(s);
     return;
   }
@@ -447,8 +847,9 @@ function renderAllowedChats(){
     const txt = document.createElement('span');
     txt.textContent = name;
     const del = document.createElement('button');
+    del.type = 'button';
     del.textContent = '×';
-    del.title = '移除';
+    del.setAttribute('aria-label', `移除 ${name}`);
     del.onclick = ()=>{
       state.bot.allowed_chats.splice(idx, 1);
       renderAllowedChats();
@@ -471,7 +872,7 @@ function addAllowedChat(){
   renderAllowedChats();
   renderSchedules();
   setDirty(true);
-  showToast(`已添加白名单群「${val}」，记得点击底部保存`);
+  showToast(`已添加「${val}」`);
 }
 
 function renderPolicies(){
@@ -481,105 +882,149 @@ function renderPolicies(){
   if(!list.length){
     const emp = document.createElement('div');
     emp.className = 'empty';
-    emp.textContent = '还没有单独配置群聊策略，点击右上角「+ 新增群策略」为某个群设置成员关注和回复风格。';
+    emp.textContent = '暂无按群策略，点击右上角「+ 新增群策略」开始配置';
     box.appendChild(emp);
     return;
   }
+
   list.forEach((p, idx)=>{
     const card = document.createElement('div');
     card.className = 'card' + (p.enabled ? '' : ' disabled');
 
-    const top = document.createElement('div');
-    top.className = 'card-top';
+    const head = document.createElement('div');
+    head.className = 'card-head';
     const left = document.createElement('div');
-    left.className = 'card-title-row';
-    const enLbl = document.createElement('label');
-    enLbl.className = 'chk';
-    const enChk = document.createElement('input');
-    enChk.type = 'checkbox'; enChk.checked = !!p.enabled;
-    enChk.onchange = ()=>{p.enabled = enChk.checked; card.classList.toggle('disabled', !p.enabled); setDirty(true);};
-    const enTxt = document.createElement('span');
-    enTxt.style.fontWeight = '700';
-    enTxt.textContent = p.chat || `群策略 #${idx+1}`;
-    enLbl.appendChild(enChk); enLbl.appendChild(enTxt);
-    const modeBadge = document.createElement('span');
-    modeBadge.className = 'badge ' + (p.mode==='smart'?'green':(p.mode==='always_ai'?'orange':''));
-    modeBadge.textContent = p.mode==='smart'?'智能旁听':(p.mode==='always_ai'?'每条都回':'仅 @我 回复');
-    left.appendChild(enLbl); left.appendChild(modeBadge);
+    left.className = 'card-head-left';
 
+    const title = document.createElement('span');
+    title.className = 'card-name';
+    title.textContent = p.chat || `群策略 ${idx+1}`;
+
+    const modeChip = document.createElement('span');
+    function updateChips(){
+      modeChip.className = 'chip ' + (p.mode==='smart'?'green':(p.mode==='always_ai'?'orange':''));
+      modeChip.textContent = p.mode==='smart'?'智能旁听':(p.mode==='always_ai'?'每条都回':'仅 @我');
+      const cm = p.chief_mode || 'off';
+      chiefChip.style.display = cm === 'off' ? 'none' : '';
+      chiefChip.textContent = CHIEF_LABELS[cm] || cm;
+    }
+    const chiefChip = document.createElement('span');
+    chiefChip.className = 'chip blue';
+    updateChips();
+
+    left.appendChild(title);
+    left.appendChild(modeChip);
+    left.appendChild(chiefChip);
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn sm danger';
+    delBtn.className = 'btn link-danger';
     delBtn.textContent = '删除';
     delBtn.onclick = ()=>{state.chat_policies.splice(idx,1); renderPolicies(); setDirty(true);};
-    top.appendChild(left); top.appendChild(delBtn);
-    card.appendChild(top);
+    const sw = makeSwitch(p.enabled, checked=>{
+      p.enabled = checked;
+      card.classList.toggle('disabled', !p.enabled);
+      setDirty(true);
+    });
+    actions.appendChild(delBtn);
+    actions.appendChild(sw);
 
+    head.appendChild(left);
+    head.appendChild(actions);
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'form-body';
     const grid = document.createElement('div');
-    grid.className = 'grid';
+    grid.className = 'grid-2';
 
-    // 群名
-    const fChat = makeField('微信群名称', '需与微信群名完全一致（填 * 表示所有群兜底）');
+    const fChat = makeField('微信群名称', '');
     const iChat = document.createElement('input');
-    iChat.type = 'text'; iChat.value = p.chat || ''; iChat.placeholder = '例如：家人群';
-    iChat.oninput = ()=>{p.chat = iChat.value.trim(); enTxt.textContent = p.chat || `群策略 #${idx+1}`; setDirty(true);};
+    iChat.type = 'text'; iChat.value = p.chat || ''; iChat.placeholder = '与微信群名一致（* 为默认兜底）';
+    iChat.oninput = ()=>{p.chat = iChat.value.trim(); title.textContent = p.chat || `群策略 ${idx+1}`; setDirty(true);};
     fChat.insertBefore(iChat, fChat.lastChild);
 
-    // 响应模式
-    const fMode = makeField('回复模式', '推荐“智能旁听”：平时静默看群，有人明确找你或求助才开口');
+    const fMode = makeField('回复模式', '');
     const sMode = document.createElement('select');
-    [['smart','智能旁听 (smart · 推荐)'],['strict','仅 @我 / 命令触发 (strict)'],['always_ai','每条消息都回复 (always_ai)']].forEach(([v,l])=>{
+    [['smart','智能旁听（推荐）'],['strict','仅 @我 或命令触发'],['always_ai','每条消息都回复']].forEach(([v,l])=>{
       const o = document.createElement('option'); o.value=v; o.textContent=l; sMode.appendChild(o);
     });
     sMode.value = p.mode || 'smart';
-    sMode.onchange = ()=>{
-      p.mode = sMode.value;
-      modeBadge.textContent = p.mode==='smart'?'智能旁听':(p.mode==='always_ai'?'每条都回':'仅 @我 回复');
-      modeBadge.className = 'badge ' + (p.mode==='smart'?'green':(p.mode==='always_ai'?'orange':''));
-      setDirty(true);
-    };
+    sMode.onchange = ()=>{p.mode = sMode.value; updateChips(); setDirty(true);};
     fMode.insertBefore(sMode, fMode.lastChild);
 
-    // 重点关注群成员
-    const fFocus = makeField('重点关注的群成员（逗号分隔）', '填群里特定人的昵称，例如：妈妈, 张三（留空则一视同仁）');
-    const iFocus = document.createElement('input');
-    iFocus.type = 'text'; iFocus.value = joinList(p.focus_senders); iFocus.placeholder = '例如：妈妈, 爸爸';
-    iFocus.oninput = ()=>{p.focus_senders = splitList(iFocus.value); setDirty(true);};
-    fFocus.insertBefore(iFocus, fFocus.lastChild);
+    grid.appendChild(fChat);
+    grid.appendChild(fMode);
+    body.appendChild(grid);
 
-    // 幕僚长联动
-    const fChief = makeField('联动主贾维斯上报模式', '工作群可开启“仅推送卡片等拍板”，家人群保持关闭');
+    // 折叠高级选项（控制塔联动、项目名、关注成员、人设）
+    const more = document.createElement('details');
+    more.className = 'more';
+    if((p.chief_mode && p.chief_mode !== 'off') || (p.focus_senders && p.focus_senders.length)){
+      more.open = false;
+    }
+    const sum = document.createElement('summary');
+    sum.textContent = '更多选项（人设、关注成员、控制塔联动）';
+    more.appendChild(sum);
+
+    const moreBody = document.createElement('div');
+    moreBody.className = 'more-body grid-2';
+
+    const fChief = makeField('联动控制塔', '工作群可上报给 agent-tower 排查或修 Bug');
     const sChief = document.createElement('select');
-    [['off','关闭上报 (off)'],['ask','仅推送卡片等我拍板 (ask)'],['investigate','自动只读排查后推卡片 (investigate)']].forEach(([v,l])=>{
+    [
+      ['off','关闭'],
+      ['ask','仅推消息提醒确认'],
+      ['investigate','自动只读排查并汇报'],
+      ['auto_fix','出方案 → 拍板后自动修复']
+    ].forEach(([v,l])=>{
       const o = document.createElement('option'); o.value=v; o.textContent=l; sChief.appendChild(o);
     });
     sChief.value = p.chief_mode || 'off';
-    sChief.onchange = ()=>{p.chief_mode = sChief.value; setDirty(true);};
+    sChief.onchange = ()=>{p.chief_mode = sChief.value; updateChips(); setDirty(true);};
     fChief.insertBefore(sChief, fChief.lastChild);
 
-    // 人设提示词
-    const fRole = makeField('群内角色与说话风格（role_hint）', '告诉机器人在这个群里以什么身份、什么语气回复');
+    const fProj = makeField('关联项目名（chief_project）', '与控制塔 projects.md 中的项目名一致');
+    const iProj = document.createElement('input');
+    iProj.type = 'text'; iProj.value = p.chief_project || ''; iProj.placeholder = '留空则由控制塔自动识别';
+    iProj.oninput = ()=>{p.chief_project = iProj.value.trim(); setDirty(true);};
+    fProj.insertBefore(iProj, fProj.lastChild);
+
+    const fFocus = makeField('重点关注成员（逗号分隔）', '');
+    const iFocus = document.createElement('input');
+    iFocus.type = 'text'; iFocus.value = joinList(p.focus_senders); iFocus.placeholder = '留空则一视同仁';
+    iFocus.oninput = ()=>{p.focus_senders = splitList(iFocus.value); setDirty(true);};
+    fFocus.insertBefore(iFocus, fFocus.lastChild);
+
+    const fAtWrap = document.createElement('div');
+    fAtWrap.className = 'field';
+    fAtWrap.style.justifyContent = 'flex-end';
+    const atBox = document.createElement('div');
+    atBox.className = 'inline-toggle';
+    const atTxt = document.createElement('span');
+    atTxt.textContent = '回复时 @提问者';
+    atBox.appendChild(atTxt);
+    atBox.appendChild(makeSwitch(p.at_sender, v=>{p.at_sender = v; setDirty(true);}));
+    fAtWrap.appendChild(atBox);
+
+    const fRole = makeField('群内人设与说话风格', '');
     fRole.classList.add('full');
     const tRole = document.createElement('textarea');
     tRole.value = p.role_hint || '';
-    tRole.placeholder = '例如：这是温暖的家人群，说话亲切自然，只在有人找我或提问时回复，平时闲聊不插嘴。';
+    tRole.placeholder = '例如：简洁专业，只在有人求助或明确找我时回复，闲聊不插嘴';
     tRole.oninput = ()=>{p.role_hint = tRole.value; setDirty(true);};
     fRole.insertBefore(tRole, fRole.lastChild);
 
-    grid.appendChild(fChat); grid.appendChild(fMode);
-    grid.appendChild(fFocus); grid.appendChild(fChief);
-    grid.appendChild(fRole);
-    card.appendChild(grid);
+    moreBody.appendChild(fChief);
+    moreBody.appendChild(fProj);
+    moreBody.appendChild(fFocus);
+    moreBody.appendChild(fAtWrap);
+    moreBody.appendChild(fRole);
+    more.appendChild(moreBody);
+    body.appendChild(more);
 
-    const sw = document.createElement('div');
-    sw.className = 'switch-row'; sw.style.marginTop = '6px';
-    const atLbl = document.createElement('label'); atLbl.className = 'chk';
-    const atChk = document.createElement('input'); atChk.type = 'checkbox'; atChk.checked = !!p.at_sender;
-    atChk.onchange = ()=>{p.at_sender = atChk.checked; setDirty(true);};
-    const atSpan = document.createElement('span'); atSpan.textContent = '回复时自动 @提问的群成员';
-    atLbl.appendChild(atChk); atLbl.appendChild(atSpan);
-    sw.appendChild(atLbl);
-    card.appendChild(sw);
-
+    card.appendChild(body);
     box.appendChild(card);
   });
 }
@@ -608,7 +1053,7 @@ function renderSchedules(){
   if(!list.length){
     const emp = document.createElement('div');
     emp.className = 'empty';
-    emp.textContent = '还没有定时群发任务。点击右上角「+ 新建定时任务」，即可配置每天几点往指定群 @所有人 发消息！';
+    emp.textContent = '暂无定时任务，点击右上角「+ 新建定时任务」添加每日播报或 @所有人 提醒';
     box.appendChild(emp);
     return;
   }
@@ -631,80 +1076,76 @@ function renderSchedules(){
     const parsed = parseCronToUI(s.cron);
     let uiFreq = parsed.freq, uiTime = parsed.time, uiDays = [...parsed.days];
 
-    const top = document.createElement('div');
-    top.className = 'card-top';
+    const head = document.createElement('div');
+    head.className = 'card-head';
     const left = document.createElement('div');
-    left.className = 'card-title-row';
-    const enLbl = document.createElement('label'); enLbl.className = 'chk';
-    const enChk = document.createElement('input'); enChk.type = 'checkbox'; enChk.checked = !!s.enabled;
-    enChk.onchange = ()=>{s.enabled = enChk.checked; card.classList.toggle('disabled', !s.enabled); setDirty(true);};
-    const titleSpan = document.createElement('span');
-    titleSpan.style.fontWeight = '700';
-    titleSpan.textContent = s.name || `定时任务 #${idx+1}`;
-    enLbl.appendChild(enChk); enLbl.appendChild(titleSpan);
+    left.className = 'card-head-left';
 
-    const timeBadge = document.createElement('span');
-    timeBadge.className = 'badge green';
-    timeBadge.textContent = humanizeCron(s.cron);
-    left.appendChild(enLbl); left.appendChild(timeBadge);
-    if(s.at_all){
-      const ab = document.createElement('span');
-      ab.className = 'badge orange'; ab.textContent = '@所有人';
-      left.appendChild(ab);
-    }
+    const title = document.createElement('span');
+    title.className = 'card-name';
+    title.textContent = s.name || `定时任务 ${idx+1}`;
 
-    const acts = document.createElement('div');
-    acts.style.display = 'flex'; acts.style.gap = '6px';
+    const timeChip = document.createElement('span');
+    timeChip.className = 'chip green';
+    timeChip.textContent = humanizeCron(s.cron);
+
+    const allChip = document.createElement('span');
+    allChip.className = 'chip orange';
+    allChip.textContent = '@所有人';
+    allChip.style.display = s.at_all ? '' : 'none';
+
+    left.appendChild(title);
+    left.appendChild(timeChip);
+    left.appendChild(allChip);
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
     const testBtn = document.createElement('button');
-    testBtn.className = 'btn sm soft';
-    testBtn.textContent = '▶ 立即试发';
+    testBtn.className = 'btn link';
+    testBtn.textContent = '试发';
     testBtn.onclick = ()=>testSchedule(s);
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn sm danger';
+    delBtn.className = 'btn link-danger';
     delBtn.textContent = '删除';
     delBtn.onclick = ()=>{state.schedules.splice(idx,1); renderSchedules(); setDirty(true);};
-    acts.appendChild(testBtn); acts.appendChild(delBtn);
-    top.appendChild(left); top.appendChild(acts);
-    card.appendChild(top);
+    const sw = makeSwitch(s.enabled, v=>{s.enabled = v; card.classList.toggle('disabled', !v); setDirty(true);});
+    actions.appendChild(testBtn);
+    actions.appendChild(delBtn);
+    actions.appendChild(sw);
 
+    head.appendChild(left);
+    head.appendChild(actions);
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'form-body';
     const grid = document.createElement('div');
-    grid.className = 'grid';
+    grid.className = 'grid-3';
 
-    // 任务名称
-    const fName = makeField('任务名称', '方便识别，例如：每日早安播报');
-    const iName = document.createElement('input');
-    iName.type = 'text'; iName.value = s.name || '';
-    iName.oninput = ()=>{s.name = iName.value; titleSpan.textContent = s.name || `定时任务 #${idx+1}`; setDirty(true);};
-    fName.insertBefore(iName, fName.lastChild);
-
-    // 目标群聊
-    const fChat = makeField('目标微信群', '可下拉选择已有群，或直接输入新群名（保存时自动加入白名单）');
+    const fChat = makeField('目标群聊', '');
     const iChat = document.createElement('input');
     iChat.type = 'text'; iChat.setAttribute('list', chatListId);
-    iChat.value = s.chat || ''; iChat.placeholder = '输入或选择群名称';
+    iChat.value = s.chat || ''; iChat.placeholder = '选择或输入群名';
     iChat.oninput = ()=>{s.chat = iChat.value.trim(); setDirty(true);};
     fChat.insertBefore(iChat, fChat.lastChild);
 
-    // 频率选择
-    const fFreq = makeField('重复频率', '不懂 Cron 也没关系，直接选频率和时间');
+    const fFreq = makeField('频率', '');
     const sFreq = document.createElement('select');
-    [['daily','每天'],['workday','工作日（周一至周五）'],['weekend','周末（周六、周日）'],['weekly','每周指定星期'],['custom','高级：自定义 5 位 Cron']].forEach(([v,l])=>{
+    [['daily','每天'],['workday','工作日'],['weekend','周末'],['weekly','每周指定'],['custom','自定义 Cron']].forEach(([v,l])=>{
       const o = document.createElement('option'); o.value=v; o.textContent=l; sFreq.appendChild(o);
     });
     sFreq.value = uiFreq;
     fFreq.insertBefore(sFreq, fFreq.lastChild);
 
-    // 时间或自定义 Cron
-    const fTime = makeField('发送时间', '24 小时制，例如 09:00 或 18:30');
+    const fTime = makeField('时间', '');
     const iTime = document.createElement('input');
     iTime.type = 'time'; iTime.value = uiTime;
     const iCron = document.createElement('input');
-    iCron.type = 'text'; iCron.value = s.cron || '0 9 * * *'; iCron.placeholder = '分 时 日 月 周，例如 30 8 * * 1-5';
+    iCron.type = 'text'; iCron.value = s.cron || '0 9 * * *'; iCron.placeholder = '0 9 * * 1-5';
     fTime.insertBefore(iTime, fTime.lastChild);
     fTime.insertBefore(iCron, fTime.lastChild);
 
-    // 指定星期多选行
-    const fWeek = makeField('选择每周几触发', '可多选，例如选周一、周三、周五');
+    const fWeek = makeField('选择星期', '');
     fWeek.classList.add('full');
     const wdWrap = document.createElement('div');
     wdWrap.className = 'wd-group';
@@ -739,7 +1180,7 @@ function renderSchedules(){
       }else{
         s.cron = iCron.value.trim();
       }
-      timeBadge.textContent = humanizeCron(s.cron);
+      timeChip.textContent = humanizeCron(s.cron);
       setDirty(true);
     }
     sFreq.onchange = ()=>{uiFreq = sFreq.value; syncTimeInputsVis(); syncCron();};
@@ -747,46 +1188,68 @@ function renderSchedules(){
     iCron.oninput = ()=>{syncCron();};
     syncTimeInputsVis();
 
-    // @所有人 + @指定人
-    const fAt = makeField('@指定群成员（逗号分隔，可选）', '例如：张三, 李四；如果勾选了下方“@所有人”可留空');
-    fAt.classList.add('full');
+    const fMsg = makeField('发送内容', '');
+    fMsg.classList.add('full');
+    const tMsg = document.createElement('textarea');
+    tMsg.value = s.message || '';
+    tMsg.placeholder = '输入到点发送的文案';
+    tMsg.oninput = ()=>{s.message = tMsg.value; setDirty(true);};
+    fMsg.insertBefore(tMsg, fMsg.lastChild);
+
+    const allRow = document.createElement('div');
+    allRow.className = 'inline-toggle full';
+    const allSpan = document.createElement('span');
+    allSpan.textContent = '@所有人（需为群主或群管）';
+    allRow.appendChild(allSpan);
+    allRow.appendChild(makeSwitch(s.at_all, v=>{
+      s.at_all = v;
+      allChip.style.display = v ? '' : 'none';
+      setDirty(true);
+    }));
+
+    grid.appendChild(fChat);
+    grid.appendChild(fFreq);
+    grid.appendChild(fTime);
+    grid.appendChild(fWeek);
+    grid.appendChild(fMsg);
+    grid.appendChild(allRow);
+    body.appendChild(grid);
+
+    const more = document.createElement('details');
+    more.className = 'more';
+    const sum = document.createElement('summary');
+    sum.textContent = '更多选项（任务名、@指定成员、AI 动态文案）';
+    more.appendChild(sum);
+
+    const moreBody = document.createElement('div');
+    moreBody.className = 'more-body grid-2';
+
+    const fName = makeField('任务名称', '');
+    const iName = document.createElement('input');
+    iName.type = 'text'; iName.value = s.name || '';
+    iName.oninput = ()=>{s.name = iName.value; title.textContent = s.name || `定时任务 ${idx+1}`; setDirty(true);};
+    fName.insertBefore(iName, fName.lastChild);
+
+    const fAt = makeField('@指定成员（逗号分隔）', '');
     const iAt = document.createElement('input');
     iAt.type = 'text'; iAt.value = joinList(s.at_users); iAt.placeholder = '例如：张三, 李四';
     iAt.oninput = ()=>{s.at_users = splitList(iAt.value); setDirty(true);};
     fAt.insertBefore(iAt, fAt.lastChild);
 
-    const sw = document.createElement('div');
-    sw.className = 'switch-row full';
-    const allLbl = document.createElement('label'); allLbl.className = 'chk';
-    const allChk = document.createElement('input'); allChk.type = 'checkbox'; allChk.checked = !!s.at_all;
-    allChk.onchange = ()=>{s.at_all = allChk.checked; renderSchedules(); setDirty(true);};
-    const allTxt = document.createElement('span');
-    allTxt.innerHTML = '<b>@所有人</b>（需你的微信号为该群群主或管理员）';
-    allLbl.appendChild(allChk); allLbl.appendChild(allTxt);
-    sw.appendChild(allLbl);
-
-    // 固定文案
-    const fMsg = makeField('发送消息内容（固定文案）', '到点直接发送这段文字；如果下面填了 AI 提示词，这里会作为开头前缀');
-    fMsg.classList.add('full');
-    const tMsg = document.createElement('textarea');
-    tMsg.value = s.message || '';
-    tMsg.placeholder = '例如：大家早安！记得今天下午 3 点同步项目进度~';
-    tMsg.oninput = ()=>{s.message = tMsg.value; setDirty(true);};
-    fMsg.insertBefore(tMsg, fMsg.lastChild);
-
-    // 可选 AI 提示词
-    const fLlm = makeField('AI 动态生成提示词（可选，留空则只发上面固定文案）', '例如：生成一句简短温暖的今日早安问候，不超过40字');
+    const fLlm = makeField('AI 动态生成提示词（可选）', '留空则只发送上方固定文案');
     fLlm.classList.add('full');
     const iLlm = document.createElement('input');
-    iLlm.type = 'text'; iLlm.value = s.llm_prompt || ''; iLlm.placeholder = '留空即可，不需要 AI 生成时不用填';
+    iLlm.type = 'text'; iLlm.value = s.llm_prompt || ''; iLlm.placeholder = '例如：生成一句简短的早安提醒，不超过 40 字';
     iLlm.oninput = ()=>{s.llm_prompt = iLlm.value; setDirty(true);};
     fLlm.insertBefore(iLlm, fLlm.lastChild);
 
-    grid.appendChild(fName); grid.appendChild(fChat);
-    grid.appendChild(fFreq); grid.appendChild(fTime);
-    grid.appendChild(fWeek); grid.appendChild(sw);
-    grid.appendChild(fAt); grid.appendChild(fMsg); grid.appendChild(fLlm);
-    card.appendChild(grid);
+    moreBody.appendChild(fName);
+    moreBody.appendChild(fAt);
+    moreBody.appendChild(fLlm);
+    more.appendChild(moreBody);
+    body.appendChild(more);
+
+    card.appendChild(body);
     box.appendChild(card);
   });
 }
@@ -809,13 +1272,13 @@ function addSchedule(){
 }
 
 async function testSchedule(s){
-  if(!s.chat){showToast('请先填写目标微信群名称'); return;}
+  if(!s.chat){showToast('请先填写目标群聊'); return;}
   if(!s.message && !s.at_all && !(s.at_users && s.at_users.length)){
-    showToast('请先填写发送文案或勾选 @所有人'); return;
+    showToast('请先填写发送内容或开启 @所有人'); return;
   }
   const tip = statusCache && statusCache.dry_run
-    ? `当前为演练模式，将在日志模拟发送到「${s.chat}」，继续吗？`
-    : `确定立即向微信群「${s.chat}」真实发送这条测试消息吗？`;
+    ? `当前为演练模式，将模拟发送到「${s.chat}」，继续吗？`
+    : `确定立即向「${s.chat}」真实发送这条测试消息吗？`;
   if(!confirm(tip)) return;
   try{
     const resp = await fetch('/schedule/test', {
@@ -837,74 +1300,107 @@ function renderRules(){
   if(!list.length){
     const emp = document.createElement('div');
     emp.className = 'empty';
-    emp.textContent = '暂无固定关键词规则。如果只用 AI 智能旁听，这里留空即可。';
+    emp.textContent = '暂无关键词规则，仅用 AI 智能旁听时这里留空即可';
     box.appendChild(emp);
     return;
   }
+
   list.forEach((r, idx)=>{
     const card = document.createElement('div');
     card.className = 'card' + (r.enabled ? '' : ' disabled');
 
-    const top = document.createElement('div');
-    top.className = 'card-top';
+    const head = document.createElement('div');
+    head.className = 'card-head';
     const left = document.createElement('div');
-    left.className = 'card-title-row';
-    const enLbl = document.createElement('label'); enLbl.className = 'chk';
-    const enChk = document.createElement('input'); enChk.type = 'checkbox'; enChk.checked = !!r.enabled;
-    enChk.onchange = ()=>{r.enabled = enChk.checked; card.classList.toggle('disabled', !r.enabled); setDirty(true);};
-    const tSpan = document.createElement('span'); tSpan.style.fontWeight = '700';
-    tSpan.textContent = r.name || `规则 #${idx+1}`;
-    enLbl.appendChild(enChk); enLbl.appendChild(tSpan);
-    left.appendChild(enLbl);
+    left.className = 'card-head-left';
+    const title = document.createElement('span');
+    title.className = 'card-name';
+    title.textContent = r.name || `规则 ${idx+1}`;
+    left.appendChild(title);
+    if(r.require_at){
+      const c = document.createElement('span');
+      c.className = 'chip'; c.textContent = '仅 @我';
+      left.appendChild(c);
+    }
 
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn sm danger'; delBtn.textContent = '删除';
+    delBtn.className = 'btn link-danger'; delBtn.textContent = '删除';
     delBtn.onclick = ()=>{state.rules.splice(idx,1); renderRules(); setDirty(true);};
-    top.appendChild(left); top.appendChild(delBtn);
-    card.appendChild(top);
+    const sw = makeSwitch(r.enabled, v=>{r.enabled = v; card.classList.toggle('disabled', !v); setDirty(true);});
+    actions.appendChild(delBtn); actions.appendChild(sw);
 
+    head.appendChild(left); head.appendChild(actions);
+    card.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'form-body';
     const grid = document.createElement('div');
-    grid.className = 'grid';
+    grid.className = 'grid-2';
 
     const fName = makeField('规则名称', '');
-    const iName = document.createElement('input'); iName.type='text'; iName.value = r.name||'';
-    iName.oninput = ()=>{r.name = iName.value; tSpan.textContent = r.name || `规则 #${idx+1}`; setDirty(true);};
+    const iName = document.createElement('input');
+    iName.type='text'; iName.value = r.name||'';
+    iName.oninput = ()=>{r.name = iName.value; title.textContent = r.name || `规则 ${idx+1}`; setDirty(true);};
     fName.insertBefore(iName, fName.lastChild);
 
-    const fChats = makeField('生效群聊（逗号分隔，留空表示所有白名单群）', '');
-    const iChats = document.createElement('input'); iChats.type='text'; iChats.value = joinList(r.chats);
-    iChats.oninput = ()=>{r.chats = splitList(iChats.value); setDirty(true);};
-    fChats.insertBefore(iChats, fChats.lastChild);
-
-    const fSenders = makeField('限定发送人（逗号分隔，留空表示群内所有人）', '');
-    const iSenders = document.createElement('input'); iSenders.type='text'; iSenders.value = joinList(r.senders);
-    iSenders.oninput = ()=>{r.senders = splitList(iSenders.value); setDirty(true);};
-    fSenders.insertBefore(iSenders, fSenders.lastChild);
-
-    const fKw = makeField('触发关键词（逗号分隔，命中任意一个即触发）', '');
-    const iKw = document.createElement('input'); iKw.type='text'; iKw.value = joinList(r.keywords);
+    const fKw = makeField('触发关键词（逗号分隔）', '');
+    const iKw = document.createElement('input');
+    iKw.type='text'; iKw.value = joinList(r.keywords); iKw.placeholder = '命中任意一个即触发';
     iKw.oninput = ()=>{r.keywords = splitList(iKw.value); setDirty(true);};
     fKw.insertBefore(iKw, fKw.lastChild);
 
-    const fReply = makeField('回复内容（若勾选下方“用 AI 生成”，则这里填提示词）', '');
+    const fReply = makeField('回复内容', '');
     fReply.classList.add('full');
-    const tReply = document.createElement('textarea'); tReply.value = r.reply||'';
+    const tReply = document.createElement('textarea');
+    tReply.value = r.reply||''; tReply.placeholder = '输入自动回复文案（开启 AI 生成时作为提示词）';
     tReply.oninput = ()=>{r.reply = tReply.value; setDirty(true);};
     fReply.insertBefore(tReply, fReply.lastChild);
 
-    grid.appendChild(fName); grid.appendChild(fChats);
-    grid.appendChild(fSenders); grid.appendChild(fKw); grid.appendChild(fReply);
-    card.appendChild(grid);
+    grid.appendChild(fName); grid.appendChild(fKw); grid.appendChild(fReply);
+    body.appendChild(grid);
 
-    const sw = document.createElement('div'); sw.className = 'switch-row'; sw.style.marginTop = '6px';
-    [['require_at','仅被 @我 时才触发'],['at_sender','回复时 @发送人'],['use_llm','用 AI 动态生成回复']].forEach(([k,l])=>{
-      const lb = document.createElement('label'); lb.className = 'chk';
-      const ck = document.createElement('input'); ck.type='checkbox'; ck.checked = !!r[k];
-      ck.onchange = ()=>{r[k] = ck.checked; setDirty(true);};
+    const more = document.createElement('details');
+    more.className = 'more';
+    const sum = document.createElement('summary');
+    sum.textContent = '更多选项（生效群、限定成员、触发条件）';
+    more.appendChild(sum);
+
+    const moreBody = document.createElement('div');
+    moreBody.className = 'more-body grid-2';
+
+    const fChats = makeField('生效群聊（留空表示全部白名单）', '');
+    const iChats = document.createElement('input');
+    iChats.type='text'; iChats.value = joinList(r.chats);
+    iChats.oninput = ()=>{r.chats = splitList(iChats.value); setDirty(true);};
+    fChats.insertBefore(iChats, fChats.lastChild);
+
+    const fSenders = makeField('限定发送人（留空表示所有人）', '');
+    const iSenders = document.createElement('input');
+    iSenders.type='text'; iSenders.value = joinList(r.senders);
+    iSenders.oninput = ()=>{r.senders = splitList(iSenders.value); setDirty(true);};
+    fSenders.insertBefore(iSenders, fSenders.lastChild);
+
+    moreBody.appendChild(fChats);
+    moreBody.appendChild(fSenders);
+
+    [['require_at','仅被 @我 时触发'],['at_sender','回复时 @发送人'],['use_llm','使用 AI 动态生成']].forEach(([k,l])=>{
+      const row = document.createElement('div');
+      row.className = 'inline-toggle';
       const sp = document.createElement('span'); sp.textContent = l;
-      lb.appendChild(ck); lb.appendChild(sp); sw.appendChild(lb);
+      row.appendChild(sp);
+      row.appendChild(makeSwitch(r[k], v=>{
+        r[k] = v;
+        if(k==='require_at') renderRules();
+        setDirty(true);
+      }));
+      moreBody.appendChild(row);
     });
-    card.appendChild(sw);
+
+    more.appendChild(moreBody);
+    body.appendChild(more);
+    card.appendChild(body);
     box.appendChild(card);
   });
 }
@@ -954,19 +1450,6 @@ function syncBasic(){
   setDirty(true);
 }
 
-function makeField(labelText, hintText){
-  const f = document.createElement('div');
-  f.className = 'field';
-  const lb = document.createElement('label');
-  lb.textContent = labelText;
-  const sm = document.createElement('small');
-  sm.textContent = hintText || '';
-  if(!hintText) sm.style.display = 'none';
-  f.appendChild(lb);
-  f.appendChild(sm);
-  return f;
-}
-
 async function loadAll(){
   try{
     const resp = await fetch('/config');
@@ -976,7 +1459,8 @@ async function loadAll(){
       return;
     }
     state = d.config;
-    document.getElementById('cfgPathLine').textContent = `配置文件：${state.config_path} · 保存后自动热生效`;
+    const fname = String(state.config_path || 'config.toml').split('/').pop();
+    document.getElementById('cfgPathLine').textContent = `${fname} · 保存后自动热生效`;
     renderAllowedChats();
     renderPolicies();
     renderSchedules();
@@ -984,7 +1468,7 @@ async function loadAll(){
     renderBasic();
     setDirty(false);
   }catch(e){
-    setDirty(false, '无法连接到本机 WxBot 服务：' + e.message, 'err');
+    setDirty(false, '无法连接本机 WxBot 服务', 'err');
   }
 }
 
@@ -1016,17 +1500,24 @@ async function saveAll(){
       renderSchedules();
       renderRules();
       renderBasic();
-      setDirty(false, '✓ ' + (d.message || '配置已保存并立即生效！'), 'ok');
-      showToast('保存成功，配置已热生效！');
+      setDirty(false, '配置已保存并生效', 'ok');
+      showToast('已保存并热生效');
       refreshStatus();
     }
   }catch(e){
     setDirty(true, '保存异常：' + e.message, 'err');
   }finally{
     btn.disabled = false;
-    btn.textContent = '💾 保存并立即生效';
+    btn.textContent = '保存并生效';
   }
 }
+
+window.addEventListener('keydown', e=>{
+  if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's'){
+    e.preventDefault();
+    saveAll();
+  }
+});
 
 window.addEventListener('beforeunload', e=>{
   if(isDirty){e.preventDefault(); e.returnValue = '';}
